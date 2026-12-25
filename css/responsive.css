@@ -1,0 +1,102 @@
+/* ══════════════════════════════════════════════════════════════
+   KeyDrift v2.0.0 — css/responsive.css
+   Responsive layouts for 1920, 1366, 768, 390, 360px + reduced motion
+   ══════════════════════════════════════════════════════════════ */
+
+@media (min-width: 1600px) {
+  :root { --container-max: 1160px; }
+  .typing-stage { padding: 34px 36px; }
+}
+
+@media (max-width: 1024px) {
+  .garage-layout { grid-template-columns: 1fr; }
+  .theme-grid { grid-template-columns: repeat(2, 1fr); }
+  .overview-grid, .char-grid { grid-template-columns: repeat(3, 1fr); }
+  .ach-grid { grid-template-columns: repeat(3, 1fr); }
+  .exam-hub-grid { grid-template-columns: repeat(2, 1fr); }
+  .practice-grid { grid-template-columns: repeat(2, 1fr); }
+  .goals-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 860px) {
+  .header-inner { flex-wrap: wrap; padding: 10px 16px; gap: 9px; }
+  .main-nav {
+    order: 3; width: 100%; justify-content: flex-start; overflow-x: auto;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .main-nav::-webkit-scrollbar { display: none; }
+  .nav-link { flex: 1 0 auto; text-align: center; padding: 7px 10px; font-size: 0.78rem; }
+  .two-col-grid, .settings-grid, .about-grid, .podium-grid, .inline-toggles, .cust-dual { grid-template-columns: 1fr; }
+  .champ-stats, .result-hero-grid { grid-template-columns: repeat(2, 1fr); }
+  .goal-bars { grid-template-columns: 1fr; }
+  .profile-xp-bar-wrap { align-items: flex-start; width: 100%; }
+}
+
+@media (max-width: 600px) {
+  .container { padding: 14px 12px 48px; }
+  .brand-tag, .btn-label-sm { display: none; }
+  .profile-name { max-width: 68px; }
+
+  .toolbar {
+    width: 100%; justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap;
+    padding: 7px 8px; gap: 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .tool-group { flex-wrap: nowrap; flex-shrink: 0; }
+  .tool-sep { flex-shrink: 0; }
+
+  .drift-track { padding: 10px 11px; }
+  .track-lane { height: 28px; padding-left: 44px; padding-right: 64px; }
+  .track-lane::before { left: 39px; }
+  .race-car { width: 54px; height: auto; }
+
+  .live-metrics { gap: 11px; }
+  .metric-value { font-size: 1.04rem; }
+  .metric-primary .metric-value { font-size: 1.28rem; }
+  .hide-xs { display: none; }
+  .live-tools { width: 100%; }
+  .tool-icon-btn { flex: 1; text-align: center; padding: 7px 5px; min-height: 36px; }
+
+  .typing-stage { padding: 18px 15px; min-height: 156px; }
+  .words-track { font-size: min(var(--typing-size), 21px); }
+
+  .vehicle-grid, .practice-grid, .exam-hub-grid, .overview-grid, .ach-grid, .theme-grid, .two-input-row { grid-template-columns: 1fr; }
+  .char-grid { grid-template-columns: repeat(2, 1fr); }
+  .lb-row { grid-template-columns: 28px 34px 1fr auto; gap: 8px; }
+  .lb-row .lb-meta { display: none; }
+  .result-actions .btn { flex: 1 1 calc(50% - 4px); }
+  .res-vehicle-banner { flex-wrap: wrap; }
+
+  .kb-key { min-width: 27px; height: 35px; font-size: 0.68rem; padding: 0 3px; }
+  .kb-key.space { min-width: 130px; }
+  .kb-row { gap: 3px; }
+  .heatmap-wrap { align-items: flex-start; }
+  .btn { min-height: 38px; }
+  .btn-sm { min-height: 34px; }
+  .social-edit-row { flex-direction: column; align-items: stretch; }
+}
+
+@media (max-width: 390px) {
+  .header-inner { padding: 9px 11px; }
+  .brand-name { font-size: 0.94rem; }
+  .nav-link { font-size: 0.72rem; padding: 6px 8px; }
+  .words-track { font-size: min(var(--typing-size), 19px); }
+  .kb-key { min-width: 23px; height: 32px; font-size: 0.62rem; }
+  .kb-key.space { min-width: 105px; }
+  .goals-grid { grid-template-columns: 1fr; }
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

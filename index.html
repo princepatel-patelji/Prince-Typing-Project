@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="warm-paper" data-vfx="on">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="KeyDrift — Type Faster. Drift Harder. Installable typing racing platform with real Supabase auth, vehicle garage, global leaderboard, and live theme previews.">
+  <meta name="theme-color" content="#C4552D" id="meta-theme-color">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="KeyDrift">
+  <title>KeyDrift — Type Faster. Drift Harder.</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to typing area</a>
+
+  <!-- Live Theme Preview Bar (shown on mobile/tap preview before confirming) -->
+  <div id="theme-preview-bar" class="preview-bar" role="status" aria-live="polite" hidden>
+    <span>Previewing <strong id="preview-theme-name">Theme</strong></span>
+    <div class="update-actions">
+      <button type="button" class="btn btn-sm btn-primary" id="btn-preview-apply">Apply Theme</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="btn-preview-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Service Worker update notification -->
+  <div id="update-banner" class="update-banner" role="status" aria-live="polite" hidden>
+    <span>A new version of KeyDrift is ready. Your saved data is safe.</span>
+    <div class="update-actions">
+      <button type="button" class="btn btn-sm btn-primary" id="btn-sw-reload">Reload</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="btn-sw-dismiss">Later</button>
+    </div>
+  </div>
+
+  <!-- ═══════════ HEADER ═══════════ -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <button type="button" class="brand" id="btn-brand-home" aria-label="KeyDrift Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <rect x="1.5" y="1.5" width="33" height="33" rx="8" fill="var(--brand-bg)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <path d="M10 10h4v7l7-7h5.2L18.5 18l8 8H21l-7-7v7h-4V10z" fill="var(--brand-fg)"/>
+            <path d="M22.5 26h6.5l1.6-2.4H24l-1.5 2.4z" fill="var(--accent)"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">KeyDrift</span>
+          <span class="brand-tag">Type Faster. Drift Harder.</span>
+        </span>
+      </button>
+
+      <nav class="main-nav" aria-label="Primary Navigation">
+        <button type="button" class="nav-link active" data-view="type">Type</button>
+        <button type="button" class="nav-link" data-view="garage">Garage</button>
+        <button type="button" class="nav-link" data-view="leaderboard">Board</button>
+        <button type="button" class="nav-link" data-view="practice">Practice</button>
+        <button type="button" class="nav-link" data-view="stats">Stats</button>
+        <button type="button" class="nav-link" data-view="settings">Settings</button>
+        <button type="button" class="nav-link" data-view="about">About</button>
+      </nav>
+
+      <div class="header-right">
+        <button type="button" class="icon-btn install-btn" id="btn-pwa-install" hidden title="Install KeyDrift App">Install</button>
+
+        <button type="button" class="profile-pill" id="btn-header-auth" title="Account & Cloud Sync">
+          <span class="sync-dot" id="header-sync-dot" aria-hidden="true"></span>
+          <span class="profile-name" id="header-username">Sign In</span>
+          <span class="profile-lvl" id="header-level">Lv 1</span>
+        </button>
+
+        <div class="theme-picker-wrap">
+          <button type="button" class="icon-btn" id="btn-theme-menu" aria-label="Switch theme" aria-haspopup="true" aria-expanded="false" title="Hover to preview themes">
+            <span class="theme-dot" id="header-theme-dot" aria-hidden="true"></span>
+            <span class="btn-label-sm">Theme</span>
+          </button>
+          <div id="theme-popover" class="theme-popover" role="menu" aria-label="Color themes — hover to preview, click to apply" hidden></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════ MAIN CONTENT ═══════════ -->
+  <main id="main-content" class="container">
+
+    <!-- ─────────── VIEW: TYPE ─────────── -->
+    <section id="view-type" class="view active" aria-label="Typing Race Stage">
+
+      <div class="toolbar focus-dim" id="typing-toolbar" role="toolbar" aria-label="Typing test controls">
+        <div class="tool-group" role="group" aria-label="Test mode">
+          <button type="button" class="seg-btn active" data-mode="time">Time</button>
+          <button type="button" class="seg-btn" data-mode="words">Words</button>
+          <button type="button" class="seg-btn" data-mode="sentence">Sentence</button>
+          <button type="button" class="seg-btn" data-mode="paragraph">Paragraph</button>
+          <button type="button" class="seg-btn" data-mode="quote">Quote</button>
+          <button type="button" class="seg-btn" data-mode="zen">Zen</button>
+          <button type="button" class="seg-btn" data-mode="custom">Custom</button>
+          <button type="button" class="seg-btn" data-mode="exam">Exam</button>
+        </div>
+
+        <span class="tool-sep" aria-hidden="true"></span>
+
+        <div class="tool-group" id="sub-option-group" role="group" aria-label="Duration or word count"></div>
+
+        <span class="tool-sep" id="lang-sep" aria-hidden="true"></span>
+
+        <div class="tool-group" id="lang-group" role="group" aria-label="Language pack">
+          <button type="button" class="seg-btn active" data-lang="en200">EN 200</button>
+          <button type="button" class="seg-btn" data-lang="en1000">EN 1000</button>
+          <button type="button" class="seg-btn" data-lang="hinglish">Hinglish</button>
+        </div>
+
+        <span class="tool-sep" id="adv-sep" aria-hidden="true"></span>
+
+        <div class="tool-group" id="adv-group" role="group" aria-label="Category, difficulty and modifiers">
+          <select id="select-category" class="select-xs" aria-label="Word category">
+            <option value="common">Common</option>
+            <option value="code">Code &amp; Tech</option>
+            <option value="business">Business</option>
+            <option value="literature">Literature</option>
+          </select>
+          <select id="select-difficulty" class="select-xs" aria-label="Difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+          <button type="button" class="seg-btn mod-btn" id="btn-mod-punct" aria-pressed="false">@ Punct</button>
+          <button type="button" class="seg-btn mod-btn" id="btn-mod-nums" aria-pressed="false"># Num</button>
+        </div>
+      </div>
+
+      <!-- Context Banner -->
+      <div id="context-bar" class="context-bar focus-dim" hidden>
+        <div class="context-copy">
+          <span class="badge" id="context-badge">PRACTICE</span>
+          <span id="context-title">Session</span>
+          <span class="context-meta" id="context-meta"></span>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-context-exit">Back to Standard</button>
+      </div>
+
+      <!-- Custom Text Panel -->
+      <div id="custom-text-panel" class="custom-panel card focus-dim" hidden>
+        <label for="custom-text-input" class="field-label">Paste or write custom text (plain text only)</label>
+        <textarea id="custom-text-input" class="text-input" rows="3" maxlength="4000" placeholder="Enter at least a few words to practice..."></textarea>
+        <div class="custom-actions">
+          <span class="muted-sm" id="custom-char-count">0 words</span>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-apply-custom">Load Custom Text</button>
+        </div>
+      </div>
+
+      <!-- Indian Exam Quick Config Strip -->
+      <div id="exam-strip" class="exam-strip card focus-dim" hidden>
+        <div class="exam-strip-grid">
+          <label class="inline-field"><span>Passage</span><select id="exam-passage-select" class="select-sm"></select></label>
+          <label class="inline-field"><span>Target WPM</span><input type="number" id="exam-target-wpm" class="input-sm" min="15" max="120" value="35"></label>
+          <label class="inline-field"><span>Max Error %</span><input type="number" id="exam-tolerance" class="input-sm" min="0.5" max="20" step="0.5" value="5"></label>
+          <label class="inline-field check-field"><input type="checkbox" id="exam-backspace-lock"><span>Backspace Lock</span></label>
+        </div>
+        <p class="exam-disclaimer">Practice simulation inspired by SSC, UPPCL &amp; High Court typing tests. Not an official recruitment examination or certification.</p>
+      </div>
+
+      <!-- ═══════════ DRIFT TRACK (Renders SELECTED Vehicle Live!) ═══════════ -->
+      <section id="drift-track-card" class="drift-track card" aria-label="Drift Track racing view">
+        <div class="track-header">
+          <div class="track-title-row">
+            <span class="track-label">DRIFT TRACK</span>
+            <span class="track-status" id="race-status">READY</span>
+            <button type="button" class="vehicle-chip-btn" id="btn-track-open-garage" title="Change racing vehicle">
+              <span id="race-vehicle-name">Apex Hatch</span>
+              <span aria-hidden="true">▾</span>
+            </button>
+          </div>
+          <div class="track-controls focus-dim">
+            <label class="ghost-select-wrap">
+              <span>Ghost</span>
+              <select id="ghost-select" class="select-xs" aria-label="Select ghost competitor">
+                <option value="pb">Personal Best</option>
+                <option value="40">40 WPM Bot</option>
+                <option value="60">60 WPM Bot</option>
+                <option value="80">80 WPM Bot</option>
+                <option value="100">100 WPM Bot</option>
+              </select>
+            </label>
+            <div class="track-telemetry">
+              <span class="tel-item"><em class="dot dot-player"></em>You <strong id="race-player-wpm">0</strong></span>
+              <span class="tel-item"><em class="dot dot-ghost"></em><span id="race-ghost-name">Ghost</span> <strong id="race-ghost-wpm">0</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="track-road" id="track-road">
+          <div class="track-speed-lines" id="track-speed-lines" aria-hidden="true"></div>
+          <div class="track-lane lane-ghost">
+            <div class="lane-tag">GHOST</div>
+            <div class="car-slot" id="ghost-car-slot"><span id="ghost-car-render"></span></div>
+          </div>
+          <div class="track-divider" aria-hidden="true"></div>
+          <div class="track-lane lane-player">
+            <div class="lane-tag">YOU</div>
+            <div class="car-slot" id="player-car-slot">
+              <span class="skid-marks" id="player-skid" aria-hidden="true"></span>
+              <span id="player-car-render"></span>
+            </div>
+          </div>
+          <div class="track-finish" aria-hidden="true"></div>
+        </div>
+        <div class="track-footer">
+          <span id="race-progress-label">0% complete</span>
+          <span id="race-delta">Even pace</span>
+        </div>
+      </section>
+
+      <!-- Live Metrics + Typing Stage -->
+      <div id="live-panel" class="live-section">
+        <div class="live-stats-row">
+          <div class="live-metrics">
+            <div class="metric metric-primary">
+              <span class="metric-label" id="metric-timer-label">Time Left</span>
+              <span class="metric-value" id="live-timer">30</span>
+            </div>
+            <div class="metric"><span class="metric-label">Net WPM</span><span class="metric-value" id="live-wpm">0</span></div>
+            <div class="metric"><span class="metric-label">Raw</span><span class="metric-value" id="live-raw">0</span></div>
+            <div class="metric"><span class="metric-label">Accuracy</span><span class="metric-value" id="live-acc">100%</span></div>
+            <div class="metric"><span class="metric-label">Errors</span><span class="metric-value" id="live-errors">0</span></div>
+            <div class="metric hide-xs"><span class="metric-label">Chars</span><span class="metric-value" id="live-chars">0</span></div>
+          </div>
+
+          <div class="live-tools focus-dim">
+            <button type="button" class="tool-icon-btn" id="btn-toggle-sound" aria-label="Toggle sound"><span id="ico-sound">Sound On</span></button>
+            <button type="button" class="tool-icon-btn" id="btn-toggle-track" aria-label="Toggle Drift Track"><span id="ico-track">Track On</span></button>
+            <button type="button" class="tool-icon-btn" id="btn-toggle-practice" aria-pressed="false" title="Untimed calm practice">Practice</button>
+            <button type="button" class="tool-icon-btn btn-accent-outline" id="btn-restart" title="Restart (Tab + Enter)">Restart</button>
+          </div>
+        </div>
+
+        <div class="typing-stage card" id="typing-stage" role="application" aria-label="Typing area. Tap or click to focus and start typing.">
+          <input type="text" id="hidden-input" class="hidden-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Typing input field">
+          <div id="lock-indicator" class="lock-pill" hidden>Backspace Lock Active</div>
+          <div id="words-viewport" class="words-viewport">
+            <div id="words-track" class="words-track"></div>
+            <div id="caret" class="caret caret-line" aria-hidden="true"></div>
+          </div>
+          <div id="focus-overlay" class="focus-overlay" hidden><span>Click or tap here to resume typing</span></div>
+        </div>
+
+        <div class="stage-footer focus-dim">
+          <div class="shortcut-hints">
+            <span><kbd>Tab</kbd> + <kbd>Enter</kbd> restart</span>
+            <span><kbd>Esc</kbd> reset / end</span>
+            <span id="bs-hint" hidden>Backspace locked</span>
+            <span id="practice-pill-hint" hidden>Untimed Practice Mode</span>
+          </div>
+          <div class="stage-footer-right">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-zen-finish" hidden>Finish &amp; Save</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-exam-submit" hidden>Submit Exam</button>
+          </div>
+        </div>
+
+        <div class="daily-strip focus-dim" id="daily-strip">
+          <div class="daily-strip-left">
+            <span class="badge">DAILY</span>
+            <span id="daily-strip-text">Today's Challenge ready</span>
+          </div>
+          <div class="daily-strip-right">
+            <span class="muted-sm" id="daily-strip-meta">Streak: 0d</span>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-start-daily-inline">Start</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Screen -->
+      <div id="result-panel" class="result-panel card" hidden aria-live="polite">
+        <div class="result-head">
+          <div>
+            <span class="badge" id="res-mode-badge">TIME 30s</span>
+            <h2 class="result-title" id="res-title">Session Complete</h2>
+            <p class="muted-sm" id="res-subtitle">English 200 · Standard</p>
+          </div>
+          <div class="result-badges-col">
+            <div class="result-xp" id="res-xp">+0 XP</div>
+            <span class="muted-sm" id="res-sync-note">Saved locally</span>
+          </div>
+        </div>
+
+        <div id="res-exam-box" class="exam-verdict" hidden>
+          <div class="verdict-top">
+            <span class="verdict-badge" id="exam-verdict-badge">PASS</span>
+            <span class="verdict-detail" id="exam-verdict-reason">—</span>
+          </div>
+          <p class="verdict-formula" id="exam-verdict-formula"></p>
+          <p class="muted-sm">Practice result only — not an official SSC, UPPCL, or High Court recruitment verdict.</p>
+        </div>
+
+        <div class="result-hero-grid">
+          <div class="res-hero-stat primary"><span class="res-label">Net WPM</span><strong id="res-wpm">0</strong></div>
+          <div class="res-hero-stat"><span class="res-label">Accuracy</span><strong id="res-acc">0%</strong></div>
+          <div class="res-hero-stat"><span class="res-label">Raw WPM</span><strong id="res-raw">0</strong></div>
+          <div class="res-hero-stat"><span class="res-label">Consistency</span><strong id="res-cons">0%</strong></div>
+        </div>
+
+        <div class="res-vehicle-banner">
+          <span id="res-vehicle-svg"></span>
+          <div>
+            <strong id="res-vehicle-name">Apex Hatch</strong>
+            <small class="muted-sm" id="res-unlock-note">Vehicle active on Drift Track</small>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-res-garage">Open Garage</button>
+        </div>
+
+        <div class="chart-wrap">
+          <div class="chart-head">
+            <span>Speed &amp; Error Progression</span>
+            <span class="chart-legend">
+              <span><em class="lg-line"></em>Net WPM</span>
+              <span><em class="lg-dash"></em>Raw</span>
+              <span><em class="lg-err"></em>Errors</span>
+            </span>
+          </div>
+          <canvas id="result-chart" height="190" aria-label="WPM and error progression chart"></canvas>
+        </div>
+
+        <div class="char-grid">
+          <div class="mini-stat"><span>Total Typed</span><strong id="res-total-chars">0</strong></div>
+          <div class="mini-stat"><span>Correct</span><strong id="res-correct">0</strong></div>
+          <div class="mini-stat"><span>Incorrect</span><strong id="res-incorrect">0</strong></div>
+          <div class="mini-stat"><span>Extra</span><strong id="res-extra">0</strong></div>
+          <div class="mini-stat"><span>Missed</span><strong id="res-missed">0</strong></div>
+          <div class="mini-stat"><span>Time Taken</span><strong id="res-time">0s</strong></div>
+        </div>
+
+        <div class="weak-box">
+          <div class="weak-box-head"><h3>Top 3 Weak Keys</h3><span class="muted-sm">From this session</span></div>
+          <div id="res-weak-keys" class="weak-list"></div>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" class="btn btn-primary" id="btn-res-next">Next Race</button>
+          <button type="button" class="btn btn-secondary" id="btn-res-repeat">Repeat Same Text</button>
+          <button type="button" class="btn btn-secondary" id="btn-res-weak">Practice Weak Keys</button>
+          <button type="button" class="btn btn-ghost" id="btn-res-copy">Copy Result</button>
+          <button type="button" class="btn btn-ghost" id="btn-res-board">Leaderboard</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── VIEW: GARAGE (Vehicle Selection + 3D Showroom) ─────────── -->
+    <section id="view-garage" class="view" aria-label="Vehicle Garage" hidden>
+      <div class="section-head head-flex">
+        <div>
+          <h1 class="page-title">Vehicle Garage</h1>
+          <p class="page-sub">Choose and customize your racing machine. Your selected vehicle appears live inside every Drift Track race.</p>
+        </div>
+        <div class="garage-cats" id="garage-cat-filter" role="group" aria-label="Vehicle category">
+          <button type="button" class="seg-btn active" data-vcat="all">All</button>
+          <button type="button" class="seg-btn" data-vcat="sports">Sports</button>
+          <button type="button" class="seg-btn" data-vcat="drift">Drift</button>
+          <button type="button" class="seg-btn" data-vcat="supercar">Supercars</button>
+          <button type="button" class="seg-btn" data-vcat="special">Special</button>
+        </div>
+      </div>
+
+      <div class="garage-layout">
+        <div class="card panel-pad showroom-card">
+          <div class="showroom-head">
+            <div>
+              <span class="badge" id="garage-sel-cat">SPORTS</span>
+              <h2 class="garage-car-title" id="garage-car-name">Apex Hatch</h2>
+              <p class="muted-sm" id="garage-car-desc">—</p>
+            </div>
+            <span class="badge" id="garage-sel-status">EQUIPPED</span>
+          </div>
+
+          <canvas id="garage-showroom" class="showroom-canvas" height="220" aria-label="Interactive 3D vehicle preview"></canvas>
+
+          <div class="garage-track-preview">
+            <span class="muted-sm">Live track preview:</span>
+            <span id="garage-svg-preview"></span>
+          </div>
+
+          <div class="garage-stats">
+            <div class="gstat"><span>Aero</span><div class="progress-bar"><div class="progress-fill" id="gs-aero"></div></div><strong id="gs-aero-v">0</strong></div>
+            <div class="gstat"><span>Balance</span><div class="progress-bar"><div class="progress-fill" id="gs-bal"></div></div><strong id="gs-bal-v">0</strong></div>
+            <div class="gstat"><span>Drift</span><div class="progress-bar"><div class="progress-fill" id="gs-drift"></div></div><strong id="gs-drift-v">0</strong></div>
+          </div>
+
+          <div class="cust-block">
+            <div class="cust-group"><span class="field-label">Paint Finish</span><div id="cust-paints" class="swatch-row"></div></div>
+            <div class="cust-group"><span class="field-label">Accent Livery</span><div id="cust-accents" class="swatch-row"></div></div>
+            <div class="cust-dual">
+              <div class="cust-group"><span class="field-label">Wheel Rims</span><div id="cust-rims" class="tool-group full-group"></div></div>
+              <div class="cust-group"><span class="field-label">Rear Aero</span><div id="cust-spoilers" class="tool-group full-group"></div></div>
+            </div>
+          </div>
+
+          <div class="garage-actions">
+            <button type="button" class="btn btn-primary" id="btn-garage-equip">Equip Vehicle</button>
+            <button type="button" class="btn btn-secondary" id="btn-garage-race">Test on Track</button>
+          </div>
+          <p class="muted-sm" id="garage-unlock-hint" hidden></p>
+        </div>
+
+        <div class="vehicle-grid" id="garage-grid"></div>
+      </div>
+    </section>
+
+    <!-- ─────────── VIEW: GLOBAL LEADERBOARD ─────────── -->
+    <section id="view-leaderboard" class="view" aria-label="Global Leaderboard" hidden>
+      <div class="section-head head-flex">
+        <div>
+          <h1 class="page-title">Global Leaderboard</h1>
+          <p class="page-sub">Real player rankings from the KeyDrift database — highest WPM always leads the board.</p>
+        </div>
+        <div class="lb-controls">
+          <div class="tool-group lb-period" id="lb-period-group">
+            <button type="button" class="seg-btn active" data-period="all">All Time</button>
+            <button type="button" class="seg-btn" data-period="week">This Week</button>
+            <button type="button" class="seg-btn" data-period="today">Today</button>
+          </div>
+          <select id="lb-sort" class="select-sm" aria-label="Sort leaderboard">
+            <option value="wpm">Highest WPM</option>
+            <option value="accuracy">Best Accuracy</option>
+            <option value="races">Most Races</option>
+          </select>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-lb-refresh">Refresh</button>
+        </div>
+      </div>
+
+      <p class="muted-sm lb-status-line" id="lb-status">Checking database connection…</p>
+
+      <div id="lb-setup-notice" class="card panel-pad setup-notice" hidden>
+        <h2 class="card-title">Connect Supabase to Activate Real Global Rankings</h2>
+        <p class="prose">KeyDrift intentionally refuses to show fake players. To load live rankings across real users:</p>
+        <ol class="setup-steps">
+          <li>Create a free project on Supabase and run <code>supabase/schema.sql</code> in the SQL Editor.</li>
+          <li>Add your public <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> into <code>config/supabase-config.js</code>.</li>
+          <li>Reload KeyDrift — registrations, cloud sync, and live global rankings activate immediately.</li>
+        </ol>
+        <p class="muted-sm">Full step-by-step instructions are included inside <code>DATABASE-SETUP.md</code>.</p>
+      </div>
+
+      <div id="lb-empty" class="card panel-pad empty-state" hidden>
+        No completed races found for this period yet. Sign in and finish a typing race to claim <strong>#1 Champion</strong>!
+      </div>
+
+      <div id="lb-champion"></div>
+      <div id="lb-podium" class="podium-grid"></div>
+      <div id="lb-list" class="lb-list"></div>
+    </section>
+
+    <!-- ─────────── VIEW: PRACTICE ─────────── -->
+    <section id="view-practice" class="view" aria-label="Practice and Exam Trainer" hidden>
+      <div class="section-head">
+        <h1 class="page-title">Practice &amp; Training</h1>
+        <p class="page-sub">Targeted drills, Indian typing exam simulation, and smart recommendations built from your real stats.</p>
+      </div>
+
+      <div class="card panel-pad">
+        <div class="panel-head-row"><h2 class="card-title">Recommended Next Steps</h2><span class="muted-sm">Based on recorded history</span></div>
+        <div id="rec-list" class="rec-grid"></div>
+      </div>
+
+      <div class="card panel-pad">
+        <h2 class="card-title">Smart Practice Drills</h2>
+        <div class="practice-grid" id="practice-packs"></div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="card panel-pad">
+          <div class="panel-head-row"><h2 class="card-title">Weak Keys Trainer</h2><span class="badge" id="wk-status-badge">TRACKING</span></div>
+          <p class="muted-sm">Frequently mistyped characters are tracked across completed tests to generate focused recovery drills.</p>
+          <div id="trainer-weak-list" class="trainer-weak-list"></div>
+          <div class="panel-actions-top"><button type="button" class="btn btn-primary" id="btn-trainer-start">Practice Weak Keys</button></div>
+        </div>
+
+        <div class="card panel-pad">
+          <div class="panel-head-row"><h2 class="card-title">Daily Typing Challenge</h2><span class="badge" id="daily-date-badge">—</span></div>
+          <p class="muted-sm">One deterministic passage per day, generated locally. Complete it to maintain your streak.</p>
+          <div class="daily-stats-grid">
+            <div class="mini-stat"><span>Today's Status</span><strong id="daily-status">Pending</strong></div>
+            <div class="mini-stat"><span>Today's Best</span><strong id="daily-score">—</strong></div>
+            <div class="mini-stat"><span>Current Streak</span><strong id="daily-streak">0 days</strong></div>
+            <div class="mini-stat"><span>Completed</span><strong id="daily-total">0</strong></div>
+          </div>
+          <div class="panel-actions-top"><button type="button" class="btn btn-primary" id="btn-daily-start">Start Daily Challenge</button></div>
+        </div>
+      </div>
+
+      <div class="card panel-pad">
+        <div class="panel-head-row"><h2 class="card-title">Indian Typing Exam Mode</h2><span class="badge">SSC · UPPCL · High Court Style</span></div>
+        <p class="muted-sm">Configure a fixed-passage exam simulation with strict error tolerance, optional Backspace Lock, and a transparent Pass / Fail report.</p>
+        <div class="exam-hub-grid">
+          <label class="field-block"><span class="field-label">Select Passage</span><select id="hub-exam-passage" class="text-input"></select></label>
+          <label class="field-block"><span class="field-label">Target Speed (WPM)</span><input type="number" id="hub-exam-wpm" class="text-input" min="15" max="120" value="35"></label>
+          <label class="field-block"><span class="field-label">Error Tolerance (%)</span><input type="number" id="hub-exam-tol" class="text-input" min="0.5" max="20" step="0.5" value="5"></label>
+          <label class="field-block"><span class="field-label">Duration</span>
+            <select id="hub-exam-dur" class="text-input">
+              <option value="60">1 min (Quick Drill)</option>
+              <option value="180">3 min</option>
+              <option value="300" selected>5 min</option>
+              <option value="600">10 min</option>
+              <option value="900">15 min</option>
+            </select>
+          </label>
+        </div>
+        <div class="exam-hub-foot">
+          <label class="check-row"><input type="checkbox" id="hub-exam-bslock"><span>Enable Backspace Lock</span></label>
+          <button type="button" class="btn btn-primary" id="btn-hub-start-exam">Launch Exam Simulation</button>
+        </div>
+        <p class="disclaimer-box">Practice disclaimer: KeyDrift provides exam-style drills only. Official SSC, UPPCL, and High Court recruitment exams may apply different evaluation rules.</p>
+      </div>
+    </section>
+
+    <!-- ─────────── VIEW: STATS ─────────── -->
+    <section id="view-stats" class="view" aria-label="Statistics and Profile" hidden>
+      <div class="section-head">
+        <h1 class="page-title">Profile &amp; Statistics</h1>
+        <p class="page-sub">Track progression, unlocked badges, daily goals, key-level accuracy, and race history.</p>
+      </div>
+
+      <div class="card panel-pad profile-card">
+        <div class="profile-top">
+          <div class="profile-identity">
+            <div class="avatar-monogram" id="profile-monogram" aria-hidden="true">D</div>
+            <div>
+              <h2 class="profile-heading" id="stats-username">Driver</h2>
+              <p class="muted-sm" id="stats-handle">@driver</p>
+              <p class="muted-sm" id="stats-level-line">Level 1 · 0 / 250 XP</p>
+            </div>
+          </div>
+          <div class="profile-xp-bar-wrap">
+            <div class="progress-bar"><div class="progress-fill" id="stats-xp-fill"></div></div>
+            <span class="muted-sm" id="stats-streak-pill">Streak: 0 days</span>
+          </div>
+        </div>
+        <div class="overview-grid">
+          <div class="mini-stat"><span>Personal Best</span><strong id="st-pb">0 WPM</strong></div>
+          <div class="mini-stat"><span>Avg Net WPM</span><strong id="st-avg-wpm">0</strong></div>
+          <div class="mini-stat"><span>Avg Accuracy</span><strong id="st-avg-acc">0%</strong></div>
+          <div class="mini-stat"><span>Total Races</span><strong id="st-tests">0</strong></div>
+          <div class="mini-stat"><span>Total Words</span><strong id="st-words">0</strong></div>
+          <div class="mini-stat"><span>Practice Time</span><strong id="st-time">0s</strong></div>
+        </div>
+      </div>
+
+      <div class="card panel-pad">
+        <div class="panel-head-row"><h2 class="card-title">Achievements</h2><span class="muted-sm" id="ach-count-label">0 unlocked</span></div>
+        <div class="ach-grid" id="stats-ach-grid"></div>
+      </div>
+
+      <div class="card panel-pad">
+        <div class="panel-head-row"><h2 class="card-title">Personal Goals</h2><button type="button" class="btn btn-sm btn-ghost" id="btn-save-goals">Save Goals</button></div>
+        <div class="goals-grid">
+          <label class="field-block"><span class="field-label">Daily Time (min)</span><input type="number" id="goal-time" class="text-input" min="1" max="240" value="15"></label>
+          <label class="field-block"><span class="field-label">Target WPM</span><input type="number" id="goal-wpm" class="text-input" min="10" max="200" value="50"></label>
+          <label class="field-block"><span class="field-label">Target Accuracy (%)</span><input type="number" id="goal-acc" class="text-input" min="50" max="100" value="96"></label>
+          <label class="field-block"><span class="field-label">Daily Sessions</span><input type="number" id="goal-sessions" class="text-input" min="1" max="50" value="3"></label>
+        </div>
+        <div class="goal-bars" id="goal-progress-list"></div>
+      </div>
+
+      <div class="card panel-pad">
+        <div class="panel-head-row"><h2 class="card-title">Keyboard Heatmap</h2><span class="muted-sm">Click any key to inspect stats</span></div>
+        <div id="keyboard-heatmap" class="heatmap-wrap" role="group" aria-label="Keyboard accuracy heatmap"></div>
+        <div id="heatmap-inspector" class="heatmap-inspector">Select a key on the keyboard above to inspect recorded mistakes and accuracy.</div>
+        <div class="heat-legend"><span>Low errors</span><span class="hl-box h0"></span><span class="hl-box h1"></span><span class="hl-box h2"></span><span class="hl-box h3"></span><span class="hl-box h4"></span><span>High errors</span></div>
+      </div>
+
+      <div class="card panel-pad">
+        <div class="panel-head-row"><h2 class="card-title">Recent History</h2><span class="muted-sm" id="history-count-label">0 sessions</span></div>
+        <div class="table-wrap" id="history-container"></div>
+      </div>
+    </section>
+
+    <!-- ─────────── VIEW: SETTINGS ─────────── -->
+    <section id="view-settings" class="view" aria-label="Application Settings" hidden>
+      <div class="section-head">
+        <h1 class="page-title">Settings</h1>
+        <p class="page-sub">Live theme preview, typography, audio synthesis, racing preferences, privacy, social links, and cloud sync.</p>
+      </div>
+
+      <div class="settings-grid">
+        <!-- Appearance + Live Theme Preview -->
+        <div class="card panel-pad span-full">
+          <div class="panel-head-row">
+            <h2 class="card-title">Themes &amp; Live Preview</h2>
+            <span class="muted-sm">Hover (desktop) or tap (mobile) to preview live — saves only when you click Apply</span>
+          </div>
+          <div class="theme-grid" id="settings-theme-grid"></div>
+          <div class="inline-toggles">
+            <label class="toggle-row compact"><span><strong>Visual Effects</strong><small>Drift tilt, skid marks &amp; speed lines</small></span><input type="checkbox" id="set-vfx" checked></label>
+            <label class="toggle-row compact"><span><strong>Reduced Motion</strong><small>Minimize transitions and animations</small></span><input type="checkbox" id="set-reduced-motion"></label>
+          </div>
+        </div>
+
+        <!-- Typography -->
+        <div class="card panel-pad">
+          <h2 class="card-title">Typography &amp; Caret</h2>
+          <label class="field-block"><span class="field-label">Font Size: <strong id="val-font-size">24px</strong></span><input type="range" id="set-font-size" min="16" max="36" step="1" value="24"></label>
+          <div class="field-block">
+            <span class="field-label">Caret Style</span>
+            <div class="tool-group full-group" id="set-caret-group">
+              <button type="button" class="seg-btn active" data-caret="line">Line</button>
+              <button type="button" class="seg-btn" data-caret="block">Block</button>
+              <button type="button" class="seg-btn" data-caret="underline">Underline</button>
+            </div>
+          </div>
+          <label class="toggle-row"><span><strong>Smooth Caret</strong><small>Glide smoothly between characters</small></span><input type="checkbox" id="set-smooth-caret" checked></label>
+        </div>
+
+        <!-- Sound -->
+        <div class="card panel-pad">
+          <h2 class="card-title">Sound Design</h2>
+          <label class="toggle-row"><span><strong>Sound Effects</strong><small>Error cue, finish chime &amp; unlock alerts</small></span><input type="checkbox" id="set-sound-enabled" checked></label>
+          <label class="toggle-row"><span><strong>Keyboard Sounds</strong><small>Synthesized mechanical keystrokes</small></span><input type="checkbox" id="set-kb-sounds" checked></label>
+          <label class="field-block">
+            <span class="field-label">Switch Profile</span>
+            <select id="set-sound-profile" class="text-input">
+              <option value="thocky">Thocky (Warm PBT)</option>
+              <option value="tactile">Tactile (Crisp Bump)</option>
+              <option value="clicky">Clicky (Mechanical Switch)</option>
+              <option value="linear">Soft Linear (Muted)</option>
+            </select>
+          </label>
+          <label class="field-block"><span class="field-label">Volume: <strong id="val-volume">60%</strong></span><input type="range" id="set-sound-volume" min="0" max="100" step="5" value="60"></label>
+          <button type="button" class="btn btn-sm btn-secondary" id="btn-test-sound">Preview Keystroke</button>
+        </div>
+
+        <!-- Typing & Racing -->
+        <div class="card panel-pad">
+          <h2 class="card-title">Typing &amp; Racing</h2>
+          <label class="toggle-row"><span><strong>Racing Mode (Drift Track)</strong><small>Show horizontal speed track above typing</small></span><input type="checkbox" id="set-drift-track" checked></label>
+          <label class="toggle-row"><span><strong>Practice Mode</strong><small>Disable time cutoff for calm typing drills</small></span><input type="checkbox" id="set-practice-mode"></label>
+          <label class="toggle-row"><span><strong>Backspace Lock</strong><small>Disable deleting characters during standard tests</small></span><input type="checkbox" id="set-backspace-lock"></label>
+          <label class="field-block">
+            <span class="field-label">Default Ghost Competitor</span>
+            <select id="set-ghost-mode" class="text-input">
+              <option value="pb">Personal Best</option>
+              <option value="40">40 WPM Bot</option>
+              <option value="60">60 WPM Bot</option>
+              <option value="80">80 WPM Bot</option>
+              <option value="100">100 WPM Bot</option>
+            </select>
+          </label>
+          <div class="two-input-row">
+            <label class="field-block"><span class="field-label">Exam Target WPM</span><input type="number" id="set-exam-wpm" class="text-input" min="15" max="120" value="35"></label>
+            <label class="field-block"><span class="field-label">Exam Error %</span><input type="number" id="set-exam-tol" class="text-input" min="0.5" max="20" step="0.5" value="5"></label>
+          </div>
+        </div>
+
+        <!-- Profile, Privacy & Social Links -->
+        <div class="card panel-pad">
+          <h2 class="card-title">Profile &amp; Public Social Links</h2>
+          <div class="two-input-row">
+            <label class="field-block"><span class="field-label">Display Name</span><input type="text" id="set-display-name" class="text-input" maxlength="24" placeholder="Your name"></label>
+            <label class="field-block"><span class="field-label">Unique Username</span><input type="text" id="set-username" class="text-input" maxlength="20" placeholder="your_handle"></label>
+          </div>
+          <div class="two-input-row">
+            <label class="field-block"><span class="field-label">Country / Region</span><input type="text" id="set-country" class="text-input" maxlength="28" placeholder="e.g. India"></label>
+            <label class="check-row" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="set-show-country"><span>Show on leaderboard</span></label>
+          </div>
+          <div class="social-edit-list">
+            <div class="social-edit-row">
+              <label class="field-block flex-1"><span class="field-label">Instagram URL</span><input type="url" id="soc-ig-url" class="text-input" placeholder="https://instagram.com/..."></label>
+              <label class="check-row"><input type="checkbox" id="soc-ig-pub"><span>Public</span></label>
+            </div>
+            <div class="social-edit-row">
+              <label class="field-block flex-1"><span class="field-label">YouTube URL</span><input type="url" id="soc-yt-url" class="text-input" placeholder="https://youtube.com/..."></label>
+              <label class="check-row"><input type="checkbox" id="soc-yt-pub"><span>Public</span></label>
+            </div>
+            <div class="social-edit-row">
+              <label class="field-block flex-1"><span class="field-label">Personal Website</span><input type="url" id="soc-web-url" class="text-input" placeholder="https://..."></label>
+              <label class="check-row"><input type="checkbox" id="soc-web-pub"><span>Public</span></label>
+            </div>
+          </div>
+          <div class="panel-actions-top"><button type="button" class="btn btn-primary" id="btn-save-profile">Save Profile &amp; Privacy</button></div>
+        </div>
+
+        <!-- Account, Cloud Sync & Backup -->
+        <div class="card panel-pad span-full">
+          <div class="panel-head-row">
+            <h2 class="card-title">Account, Cloud Sync &amp; Data</h2>
+            <span class="badge" id="settings-cloud-badge">LOCAL MODE</span>
+          </div>
+          <p class="prose" id="settings-cloud-desc">Sign in to sync your profile, selected vehicle, theme, preferences, and real races across devices via Supabase PostgreSQL + Auth.</p>
+          <div class="data-actions">
+            <button type="button" class="btn btn-primary" id="btn-settings-auth">Sign In / Register</button>
+            <button type="button" class="btn btn-secondary" id="btn-sync-now">Sync Now</button>
+            <button type="button" class="btn btn-secondary" id="btn-export-data">Export Data (JSON)</button>
+            <label class="btn btn-secondary file-btn">Import Data (JSON)<input type="file" id="input-import-data" accept="application/json,.json" hidden></label>
+            <button type="button" class="btn btn-danger" id="btn-reset-data">Reset Local Data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── VIEW: ABOUT ─────────── -->
+    <section id="view-about" class="view" aria-label="About KeyDrift" hidden>
+      <div class="section-head">
+        <h1 class="page-title">About KeyDrift</h1>
+        <p class="page-sub">Type Faster. Drift Harder. Installable typing racing platform built with discipline and clarity.</p>
+      </div>
+      <div class="about-grid">
+        <div class="card panel-pad">
+          <h2 class="card-title">Concept &amp; Craft</h2>
+          <p class="prose">KeyDrift unites three focused experiences: a distraction-free mechanical-keyboard typing desk, a live Drift Track featuring your customized racing vehicle, and real-data training tools including Indian Exam Mode, Weak Keys recovery, and global database rankings.</p>
+        </div>
+        <div class="card panel-pad">
+          <h2 class="card-title">Transparent Formulas</h2>
+          <ul class="formula-list">
+            <li><strong>Raw WPM</strong> = (Total typed chars / 5) / Elapsed minutes</li>
+            <li><strong>Net WPM</strong> = (Correct typed chars / 5) / Elapsed minutes</li>
+            <li><strong>Accuracy</strong> = (Correct typed chars / Attempted chars) × 100</li>
+            <li><strong>Consistency</strong> = 100 − CV of per-second raw WPM (0–100)</li>
+            <li><strong>Exam Error %</strong> = ((Incorrect + Extra + Missed) / Passage chars) × 100</li>
+          </ul>
+        </div>
+        <div class="card panel-pad">
+          <h2 class="card-title">Keyboard Shortcuts</h2>
+          <div class="shortcut-table">
+            <div><kbd>Tab</kbd> + <kbd>Enter</kbd><span>Restart race immediately</span></div>
+            <div><kbd>Esc</kbd><span>Reset or end current test (confirms mid-race)</span></div>
+            <div><kbd>Backspace</kbd><span>Correct characters (unless locked)</span></div>
+          </div>
+        </div>
+        <div class="card panel-pad">
+          <h2 class="card-title">Install as App (PWA)</h2>
+          <ul class="formula-list">
+            <li><strong>Windows (Chrome / Edge):</strong> Click <em>Install</em> in the header or address bar.</li>
+            <li><strong>Android (Chrome):</strong> Menu → <em>Install app</em>.</li>
+            <li><strong>iPhone (Safari):</strong> Share → <em>Add to Home Screen</em>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card creator-bar">
+        <span><strong>KeyDrift</strong> — Type Faster. Drift Harder.</span>
+        <span>Created by <strong>Prince Patel</strong></span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer focus-dim">
+    <span>KeyDrift · Type Faster. Drift Harder.</span>
+    <span>Created by Prince Patel</span>
+  </footer>
+
+  <!-- ═══════════ AUTH MODAL (REAL SUPABASE AUTH) ═══════════ -->
+  <div id="modal-auth" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
+    <div class="modal-card card auth-card">
+      <div class="auth-head">
+        <h2 id="auth-modal-title" class="card-title">KeyDrift Account</h2>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-auth-close" aria-label="Close account dialog">Close</button>
+      </div>
+
+      <div id="auth-not-configured" class="disclaimer-box" hidden>
+        <strong>Supabase credentials required.</strong> Add your public <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> to <code>config/supabase-config.js</code> and run <code>supabase/schema.sql</code> to enable real signup, login, cloud sync, and global rankings. See <code>DATABASE-SETUP.md</code>.
+      </div>
+
+      <div id="auth-signed-in" hidden>
+        <p class="prose">Signed in as <strong id="auth-user-email">—</strong></p>
+        <p class="muted-sm" id="auth-user-meta">Cloud sync active across devices.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="btn-auth-sync">Sync Now</button>
+          <button type="button" class="btn btn-danger" id="btn-auth-logout">Log Out</button>
+        </div>
+      </div>
+
+      <div id="auth-forms">
+        <div class="tool-group full-group auth-tabs" role="tablist">
+          <button type="button" class="seg-btn active" data-auth-tab="login">Log In</button>
+          <button type="button" class="seg-btn" data-auth-tab="signup">Register</button>
+          <button type="button" class="seg-btn" data-auth-tab="reset">Reset Password</button>
+        </div>
+
+        <div id="auth-error" class="auth-msg err" role="alert" hidden></div>
+        <div id="auth-success" class="auth-msg ok" role="status" hidden></div>
+
+        <form id="form-login" class="auth-form" novalidate>
+          <label class="field-block"><span class="field-label">Email</span><input type="email" id="login-email" class="text-input" required autocomplete="email" placeholder="you@example.com"></label>
+          <label class="field-block"><span class="field-label">Password</span><input type="password" id="login-password" class="text-input" required autocomplete="current-password" placeholder="••••••••"></label>
+          <button type="submit" class="btn btn-primary" id="btn-login-submit">Log In</button>
+        </form>
+
+        <form id="form-signup" class="auth-form" novalidate hidden>
+          <label class="field-block"><span class="field-label">Display Name</span><input type="text" id="signup-name" class="text-input" maxlength="24" required placeholder="e.g. Prince Patel"></label>
+          <label class="field-block"><span class="field-label">Unique Username</span><input type="text" id="signup-username" class="text-input" maxlength="20" required placeholder="e.g. prince_patel"></label>
+          <label class="field-block"><span class="field-label">Email</span><input type="email" id="signup-email" class="text-input" required autocomplete="email" placeholder="you@example.com"></label>
+          <label class="field-block"><span class="field-label">Password (8+ characters)</span><input type="password" id="signup-password" class="text-input" minlength="8" required autocomplete="new-password" placeholder="Min 8 characters"></label>
+          <button type="submit" class="btn btn-primary" id="btn-signup-submit">Create Account</button>
+        </form>
+
+        <form id="form-reset" class="auth-form" novalidate hidden>
+          <label class="field-block"><span class="field-label">Registered Email</span><input type="email" id="reset-email" class="text-input" required autocomplete="email" placeholder="you@example.com"></label>
+          <button type="submit" class="btn btn-primary" id="btn-reset-submit">Send Reset Link</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ CONFIRM MODAL ═══════════ -->
+  <div id="modal-confirm" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-card card">
+      <h2 id="modal-title" class="card-title">Confirm Action</h2>
+      <p id="modal-desc" class="prose">—</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="btn-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-modal-confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Scripts -->
+  <script defer src="config/supabase-config.js"></script>
+  <script defer src="js/data.js"></script>
+  <script defer src="js/vehicles.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/supabase-client.js"></script>
+  <script defer src="js/sound.js"></script>
+  <script defer src="js/settings.js"></script>
+  <script defer src="js/statistics.js"></script>
+  <script defer src="js/race-engine.js"></script>
+  <script defer src="js/typing-engine.js"></script>
+  <script defer src="js/leaderboard.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

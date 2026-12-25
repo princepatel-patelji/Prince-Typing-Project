@@ -1,0 +1,12 @@
+{
+  "name": "keydrift-pwa",
+  "version": "2.0.0",
+  "description": "KeyDrift — Type Faster. Drift Harder. Installable typing racing PWA with Supabase auth, cloud sync, vehicle garage, global leaderboard, and live theme previews.",
+  "private": true,
+  "scripts": {
+    "dev": "npx --yes serve . -l 5500",
+    "start": "npx --yes serve . -l 5500"
+  },
+  "author": "Prince Patel",
+  "license": "MIT"
+}
