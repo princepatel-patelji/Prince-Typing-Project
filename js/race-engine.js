@@ -1,7 +1,8 @@
 /* ══════════════════════════════════════════════════════════════
-   KeyDrift v2.0.0 — js/race-engine.js
+   KeyDrift v3.0.0 — js/race-engine.js
    Horizontal Drift Track rendering the EXACT selected customized
-   vehicle live inside every race vs PB / Bot Ghost.
+   vehicle (Mahindra Thar, Maruti Swift, Sports, Drift, Supercars)
+   in Solo vs Ghost AND multi-lane Private Multiplayer races!
    ══════════════════════════════════════════════════════════════ */
 window.KeyDrift = window.KeyDrift || {};
 
@@ -15,7 +16,7 @@ window.KeyDrift = window.KeyDrift || {};
     let ghostMode = 'pb';
     let targetWpm = 40;
     let lastPlayerPct = 0;
-    let playerVehicleId = 'apex-hatch';
+    let playerVehicleId = 'mahindra-thar';
     let playerLivery = null;
     let vfxEnabled = true;
 
@@ -46,7 +47,7 @@ window.KeyDrift = window.KeyDrift || {};
       playerVehicleId = v.id;
       playerLivery = liveryObj || KD.Vehicles.getLivery(v.id);
       if (els.playerCarWrap) {
-        els.playerCarWrap.innerHTML = KD.Vehicles.renderVehicleSvg(v.id, playerLivery, { width: 70, height: 22, className: 'race-car player-car' });
+        els.playerCarWrap.innerHTML = KD.Vehicles.renderVehicleSvg(v.id, playerLivery, { width: 72, height: 24, className: 'race-car player-car' });
       }
       if (els.ghostCarWrap) {
         els.ghostCarWrap.innerHTML = KD.Vehicles.renderVehicleSvg('solara-gt', null, { ghost: true, width: 66, height: 21, className: 'race-car ghost-car' });
@@ -89,7 +90,6 @@ window.KeyDrift = window.KeyDrift || {};
         gPct = timeRatio * 100;
         const paceRatio = targetWpm > 0 ? netWpm / targetWpm : 1;
         const rawPct = clamp(timeRatio * paceRatio * 100, 0, 100);
-        // Smooth damping so brief pauses don't yank car wildly backwards
         pPct = active ? lastPlayerPct + (rawPct - lastPlayerPct) * 0.35 : rawPct;
         if (finished && paceRatio >= 1) pPct = 100;
       } else if (mode === 'zen') {
@@ -127,7 +127,54 @@ window.KeyDrift = window.KeyDrift || {};
       }
     }
 
-    return { bind, setPlayerVehicle, setVisualEffects, setGhost, reset, update, getVehicleId: () => playerVehicleId };
+    // Multi-lane renderer for REAL private multiplayer races
+    function renderMultiLanes(container, participants, currentUserId) {
+      if (!container) return;
+      container.innerHTML = '';
+      (participants || []).forEach((p) => {
+        const isMe = p.user_id === currentUserId;
+        const lane = document.createElement('div');
+        lane.className = 'mp-lane' + (isMe ? ' is-me' : '');
+
+        const meta = document.createElement('div');
+        meta.className = 'mp-lane-meta';
+        const nm = document.createElement('strong');
+        nm.textContent = (p.display_name || p.username || 'Driver') + (isMe ? ' (You)' : '');
+        const vehObj = KD.Vehicles.vehicleById(p.vehicle_id || 'mahindra-thar');
+        const tel = document.createElement('span');
+        tel.className = 'mono';
+        tel.textContent = `${vehObj.name} · ${Math.round(p.net_wpm || 0)} WPM · ${Number(p.accuracy || 100).toFixed(0)}%${p.finished_at ? ' · DONE' : ''}`;
+        meta.appendChild(nm);
+        meta.appendChild(tel);
+
+        const road = document.createElement('div');
+        road.className = 'mp-road';
+        const slot = document.createElement('div');
+        slot.className = 'car-slot mp-car-slot' + ((p.net_wpm || 0) >= 60 && !p.finished_at && vfxEnabled ? ' drifting' : '');
+        slot.style.left = `${clamp(Number(p.progress_pct) || 0, 0, 100).toFixed(2)}%`;
+        const livery = p.vehicle_livery && Object.keys(p.vehicle_livery).length ? p.vehicle_livery : null;
+        slot.innerHTML = KD.Vehicles.renderVehicleSvg(vehObj.id, livery, { width: 64, height: 22, className: 'race-car player-car' });
+        road.appendChild(slot);
+        const fin = document.createElement('div');
+        fin.className = 'track-finish';
+        road.appendChild(fin);
+
+        lane.appendChild(meta);
+        lane.appendChild(road);
+        container.appendChild(lane);
+      });
+    }
+
+    return {
+      bind,
+      setPlayerVehicle,
+      setVisualEffects,
+      setGhost,
+      reset,
+      update,
+      renderMultiLanes,
+      getVehicleId: () => playerVehicleId
+    };
   }
 
   KD.RaceEngine = createRaceEngine();

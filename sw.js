@@ -1,7 +1,7 @@
-/* KeyDrift v2.0.0 Service Worker — Offline-first shell with safe update handling */
+/* KeyDrift v3.0.0 Service Worker — Offline-first shell with safe update handling */
 'use strict';
 
-const CACHE_NAME = 'keydrift-cache-v2.0.0';
+const CACHE_NAME = 'keydrift-cache-v3.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -21,6 +21,7 @@ const CORE_ASSETS = [
   './js/race-engine.js',
   './js/typing-engine.js',
   './js/leaderboard.js',
+  './js/multiplayer.js',
   './js/app.js',
   './assets/favicon.svg',
   './assets/icon-192.png',
@@ -53,7 +54,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Never cache external API calls (Supabase Auth, DB, Leaderboard)
+  // Never cache external API calls (Supabase Auth, DB, Realtime, external fonts)
   if (url.origin !== self.location.origin) return;
 
   // Navigation requests: network-first so updates land, fall back to cached shell / offline.html

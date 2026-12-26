@@ -1,9 +1,10 @@
 /* ══════════════════════════════════════════════════════════════
-   KeyDrift v2.0.0 — js/app.js
-   Complete application controller: real Supabase auth & cloud
-   sync, Vehicle Garage + 3D showroom + live track car, Global
-   Leaderboard, live hover/tap Theme Preview, Focus Mode, PWA
-   install prompt, Indian Exam Mode, Weak Keys & Analytics.
+   KeyDrift v3.0.0 — js/app.js
+   Complete application controller: root-cause fixed typing engine,
+   10 Prince themes + live hover/tap preview, Font Studio, 2-option
+   mechanical/off sound, Mahindra Thar & Maruti Swift garage,
+   real Supabase auth/cloud sync/account deletion, atomic leaderboard
+   & real private multiplayer racing rooms.
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -32,11 +33,11 @@
 
   // Garage state
   let garageCat = 'all';
-  let garageFocusId = 'apex-hatch';
+  let garageFocusId = 'mahindra-thar';
   let showroom = null;
 
   /* ── Helpers ── */
-  function showToast(msg, ms = 2700) {
+  function showToast(msg, ms = 2800) {
     const el = $('#toast');
     if (!el) return;
     el.textContent = msg;
@@ -61,11 +62,7 @@
     const s = Math.max(0, Math.ceil(sec || 0));
     return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s);
   }
-
-  /* ── Focus Mode (Auto-dims chrome while typing) ── */
-  function setFocusMode(on) {
-    document.body.classList.toggle('is-typing-focus', !!on);
-  }
+  function setFocusMode(on) { document.body.classList.toggle('is-typing-focus', !!on); }
 
   /* ── Debounced Cloud Sync ── */
   function scheduleCloudSave() {
@@ -83,7 +80,7 @@
     if (!queue.length) return;
     const remaining = [];
     for (const r of queue) {
-      try { await KD.Cloud.recordRace(r); }
+      try { await KD.Cloud.submitRaceResult(r); }
       catch (e) { remaining.push(r); }
     }
     state.pendingSyncRaces = remaining;
@@ -106,14 +103,21 @@
         state.profile.country = remote.country || '';
         state.profile.showCountry = !!remote.show_country;
         state.profile.xp = Math.max(state.profile.xp, Number(remote.xp) || 0);
+        state.profile.wins = Math.max(state.profile.wins || 0, Number(remote.wins) || 0);
         if (remote.social_links) state.profile.socialLinks = Object.assign(state.profile.socialLinks, remote.social_links);
         if (remote.selected_vehicle) state.garage.selectedVehicle = remote.selected_vehicle;
         if (remote.vehicle_custom) state.garage.vehicleCustom = Object.assign({}, state.garage.vehicleCustom, remote.vehicle_custom);
         if (Array.isArray(remote.unlocked_vehicles)) {
-          state.garage.unlockedVehicles = Array.from(new Set([...state.garage.unlockedVehicles, ...remote.unlocked_vehicles]));
+          state.garage.unlockedVehicles = Array.from(new Set([...KD.Storage.STARTER_VEHICLES, ...state.garage.unlockedVehicles, ...remote.unlocked_vehicles]));
         }
-        if (remote.theme) state.settings.theme = remote.theme;
-        if (remote.settings && typeof remote.settings === 'object') state.settings = Object.assign({}, state.settings, remote.settings);
+        if (remote.theme) state.settings.theme = KD.Storage.resolveThemeId(remote.theme);
+        if (remote.settings && typeof remote.settings === 'object') {
+          state.settings = Object.assign({}, state.settings, remote.settings);
+          state.settings.theme = KD.Storage.resolveThemeId(remote.theme || remote.settings.theme);
+        }
+        if (remote.font_prefs && typeof remote.font_prefs === 'object') {
+          Object.assign(state.settings, remote.font_prefs);
+        }
         if (remote.goals && typeof remote.goals === 'object') state.goals = Object.assign({}, state.goals, remote.goals);
         if (Array.isArray(remote.achievements)) state.achievements = Array.from(new Set([...state.achievements, ...remote.achievements]));
         state.stats.personalBestWpm = Math.max(state.stats.personalBestWpm, Number(remote.best_wpm) || 0);
@@ -125,6 +129,7 @@
         KD.Storage.save();
         applyStateToUI();
       }
+      KD.Multiplayer.connectLobby();
       updateAuthUI();
       return true;
     } catch (e) {
@@ -154,6 +159,7 @@
     if (view === 'leaderboard') { KD.Leaderboard.refresh(); KD.Leaderboard.startPolling(); }
     else KD.Leaderboard.stopPolling();
 
+    if (view === 'multiplayer') { KD.Multiplayer.connectLobby(); KD.Multiplayer.render(); }
     if (view === 'practice') renderPracticeView();
     if (view === 'stats') renderStatsView();
     if (view === 'settings') renderSettingsView();
@@ -174,19 +180,23 @@
     const badge = $('#settings-cloud-badge');
     const desc = $('#settings-cloud-desc');
     const authBtn = $('#btn-settings-auth');
+    const delBtn = $('#btn-delete-account');
     if (signed) {
       const user = KD.Cloud.getUser();
       badge.textContent = 'CLOUD SYNCED';
-      desc.textContent = `Connected as ${user ? user.email : state.profile.username}. Vehicle, theme, preferences, and real races sync across devices automatically.`;
+      desc.textContent = `Connected as ${user ? user.email : state.profile.username}. Vehicle, theme, Font Studio prefs, wins, and races sync across devices automatically.`;
       authBtn.textContent = 'Manage Account';
+      if (delBtn) delBtn.hidden = false;
     } else if (configured) {
       badge.textContent = 'GUEST (LOCAL)';
-      desc.textContent = 'Supabase is configured. Sign in or create an account to save everything to the cloud and appear on the global leaderboard.';
+      desc.textContent = 'Supabase is configured. Sign in or register to save everything in the cloud, join private rooms, and climb the global leaderboard.';
       authBtn.textContent = 'Sign In / Register';
+      if (delBtn) delBtn.hidden = true;
     } else {
       badge.textContent = 'LOCAL CACHE';
-      desc.textContent = 'Supabase credentials are not configured yet. Add your public URL and anon key to config/supabase-config.js (see DATABASE-SETUP.md) for real auth, cross-device sync, and global rankings.';
+      desc.textContent = 'Supabase credentials are not configured yet. Add your public URL and anon key to config/supabase-config.js (see DATABASE-SETUP.md) for real auth, sync, rankings, and multiplayer.';
       authBtn.textContent = 'Setup / Sign In';
+      if (delBtn) delBtn.hidden = true;
     }
   }
 
@@ -222,14 +232,31 @@
     else { ok.textContent = text; ok.hidden = false; err.hidden = true; }
   }
 
-  /* ── Live Theme Preview System ── */
+  function promptDeleteAccount() {
+    openConfirm(
+      'Permanently Delete Account?',
+      'This deletes your Supabase account, profile, race history, invitations, and room records permanently. Export a JSON backup first if you want to keep a copy.',
+      'Delete Permanently',
+      async () => {
+        try {
+          await KD.Cloud.deleteOwnAccount();
+          state = KD.Storage.resetAll();
+          applyStateToUI();
+          $('#modal-auth').hidden = true;
+          showToast('Account & personal data deleted.');
+        } catch (err) {
+          showToast(err.message || 'Could not delete account.');
+        }
+      }
+    );
+  }
+
+  /* ── 10 Prince Themes + Live Preview ── */
   function showPreviewBar(themeObj) {
     $('#preview-theme-name').textContent = themeObj.name;
     $('#theme-preview-bar').hidden = false;
   }
-  function hidePreviewBar() {
-    $('#theme-preview-bar').hidden = true;
-  }
+  function hidePreviewBar() { $('#theme-preview-bar').hidden = true; }
   function commitTheme(themeId) {
     const chosen = KD.Settings.applyTheme(themeId);
     state.settings.theme = chosen.id;
@@ -267,7 +294,6 @@
         cp.appendChild(nm); cp.appendChild(ds);
         b.appendChild(sw); b.appendChild(cp);
 
-        // Live preview on hover (desktop) & focus!
         b.addEventListener('pointerenter', () => {
           if (!isCoarsePointer()) KD.Settings.previewTheme(t.id);
         });
@@ -326,7 +352,6 @@
       });
       grid.onpointerleave = () => {
         if (!isCoarsePointer() && KD.Settings.isPreviewing()) {
-          // Keep preview bar only if user clicked; on plain hover-away revert seamlessly
           cancelThemePreview();
         }
       };
@@ -339,6 +364,24 @@
     if (!isCoarsePointer() && $('#theme-preview-bar').hidden) KD.Settings.clearPreview(state.settings.theme);
   }
 
+  /* ── Font Studio Selects ── */
+  function populateFontSelects() {
+    const uiSel = $('#set-ui-font');
+    const tySel = $('#set-typing-font');
+    if (uiSel) {
+      uiSel.innerHTML = '';
+      KD.Data.UI_FONTS.forEach((f) => {
+        const o = document.createElement('option'); o.value = f.id; o.textContent = f.name; uiSel.appendChild(o);
+      });
+    }
+    if (tySel) {
+      tySel.innerHTML = '';
+      KD.Data.TYPING_FONTS.forEach((f) => {
+        const o = document.createElement('option'); o.value = f.id; o.textContent = f.name; tySel.appendChild(o);
+      });
+    }
+  }
+
   /* ── Garage & Live Customized Vehicle ── */
   function syncUnlockedVehicles() {
     const unlocked = KD.Vehicles.computeUnlocked({
@@ -346,7 +389,7 @@
       totalRaces: state.stats.totalTests
     });
     const prevCount = state.garage.unlockedVehicles.length;
-    state.garage.unlockedVehicles = Array.from(new Set([...state.garage.unlockedVehicles, ...unlocked]));
+    state.garage.unlockedVehicles = Array.from(new Set([...KD.Storage.STARTER_VEHICLES, ...state.garage.unlockedVehicles, ...unlocked]));
     return state.garage.unlockedVehicles.length > prevCount;
   }
 
@@ -374,7 +417,7 @@
     $('#gs-bal').style.width = `${v.stats.balance}%`; $('#gs-bal-v').textContent = String(v.stats.balance);
     $('#gs-drift').style.width = `${v.stats.drift}%`; $('#gs-drift-v').textContent = String(v.stats.drift);
 
-    $('#garage-svg-preview').innerHTML = KD.Vehicles.renderVehicleSvg(v.id, livery, { width: 92, height: 28 });
+    $('#garage-svg-preview').innerHTML = KD.Vehicles.renderVehicleSvg(v.id, livery, { width: 96, height: 30 });
     if (showroom) showroom.setVehicle(v.id, livery);
 
     const equipBtn = $('#btn-garage-equip');
@@ -400,7 +443,7 @@
       b.setAttribute('aria-label', sw.name);
       b.addEventListener('click', () => {
         ensureCustom().paint = sw.hex;
-        if (equipped) applyCurrentVehicleToTrack();
+        if (equipped) { applyCurrentVehicleToTrack(); KD.Multiplayer.syncVehicleToRoom(); }
         scheduleCloudSave();
         renderGarageView();
       });
@@ -417,7 +460,7 @@
       b.setAttribute('aria-label', sw.name);
       b.addEventListener('click', () => {
         ensureCustom().accent = sw.hex;
-        if (equipped) applyCurrentVehicleToTrack();
+        if (equipped) { applyCurrentVehicleToTrack(); KD.Multiplayer.syncVehicleToRoom(); }
         scheduleCloudSave();
         renderGarageView();
       });
@@ -432,7 +475,7 @@
       b.textContent = rm.name;
       b.addEventListener('click', () => {
         ensureCustom().rim = rm.id;
-        if (equipped) applyCurrentVehicleToTrack();
+        if (equipped) { applyCurrentVehicleToTrack(); KD.Multiplayer.syncVehicleToRoom(); }
         scheduleCloudSave();
         renderGarageView();
       });
@@ -447,7 +490,7 @@
       b.textContent = sp.name;
       b.addEventListener('click', () => {
         ensureCustom().spoiler = sp.id;
-        if (equipped) applyCurrentVehicleToTrack();
+        if (equipped) { applyCurrentVehicleToTrack(); KD.Multiplayer.syncVehicleToRoom(); }
         scheduleCloudSave();
         renderGarageView();
       });
@@ -468,7 +511,7 @@
             <span class="v-card-title">${item.name}</span>
             <span class="v-card-cat">${item.category}</span>
           </div>
-          <div class="v-card-svg">${KD.Vehicles.renderVehicleSvg(item.id, KD.Vehicles.getLivery(item.id, state.garage.vehicleCustom), { width: 88, height: 26 })}</div>
+          <div class="v-card-svg">${KD.Vehicles.renderVehicleSvg(item.id, KD.Vehicles.getLivery(item.id, state.garage.vehicleCustom), { width: 88, height: 28 })}</div>
           <div class="v-card-foot">
             <span>${isEq ? 'EQUIPPED' : isUnl ? 'Unlocked' : 'Locked'}</span>
             <span>${isUnl ? `Drift ${item.stats.drift}` : item.unlockLabel}</span>
@@ -573,6 +616,7 @@
       punct: activePunct, nums: activeNums,
       backspaceLock: !!state.settings.backspaceLock,
       practiceMode: !!state.settings.practiceMode,
+      multiplayer: false, startLocked: false,
       customText: $('#custom-text-input').value,
       fixedText: '', fixedWords: null, exam: null, isDaily: false, dailyDateKey: '', label: ''
     };
@@ -598,6 +642,8 @@
 
   function startSession(reuseLast = false) {
     setFocusMode(false);
+    $('#mp-inline-card').hidden = true;
+    $('#drift-track-card').hidden = !state.settings.driftTrack;
     $('#result-panel').hidden = true;
     $('#live-panel').hidden = false;
     renderToolbar();
@@ -609,17 +655,53 @@
     KD.TypingEngine.focusInput();
   }
 
+  function launchMultiplayerRace(room) {
+    setFocusMode(false);
+    switchView('type');
+    $('#result-panel').hidden = true;
+    $('#live-panel').hidden = false;
+    $('#drift-track-card').hidden = true;
+    $('#mp-inline-card').hidden = false;
+    $('#context-bar').hidden = false;
+    $('#context-badge').textContent = `ROOM ${room.code}`;
+    $('#context-title').textContent = 'Private Multiplayer Race';
+    $('#context-meta').textContent = `${room.duration_sec}s · ${room.difficulty}`;
+    KD.TypingEngine.load({
+      mode: 'words',
+      durationSec: room.duration_sec,
+      fixedText: room.passage_text,
+      difficulty: room.difficulty,
+      category: 'common',
+      lang: 'en200',
+      multiplayer: true,
+      startLocked: true,
+      backspaceLock: false,
+      practiceMode: false,
+      label: `Room ${room.code}`
+    }, false);
+  }
+
   function updateLiveMetrics(snap) {
     const lbl = $('#metric-timer-label'), timer = $('#live-timer');
-    if (state.settings.practiceMode || snap.mode === 'zen') { lbl.textContent = 'Elapsed'; timer.textContent = fmtDuration(snap.elapsedSec); }
-    else if (snap.mode === 'time' || snap.mode === 'exam') { lbl.textContent = 'Time Left'; timer.textContent = fmtTimeClock(Math.max(0, snap.durationSec - snap.elapsedSec)); }
-    else { lbl.textContent = 'Progress'; timer.textContent = `${Math.min(snap.curWordIdx, snap.totalWords)}/${snap.totalWords}`; }
+    if (KD.Multiplayer.isInActiveRace()) {
+      lbl.textContent = 'Time Left';
+      timer.textContent = fmtTimeClock(Math.max(0, snap.durationSec - snap.elapsedSec));
+      KD.Multiplayer.broadcastProgress(snap);
+    } else if (state.settings.practiceMode || snap.mode === 'zen') {
+      lbl.textContent = 'Elapsed'; timer.textContent = fmtDuration(snap.elapsedSec);
+    } else if (snap.mode === 'time' || snap.mode === 'exam') {
+      lbl.textContent = 'Time Left'; timer.textContent = fmtTimeClock(Math.max(0, snap.durationSec - snap.elapsedSec));
+    } else {
+      lbl.textContent = 'Progress'; timer.textContent = `${Math.min(snap.curWordIdx, snap.totalWords)}/${snap.totalWords}`;
+    }
     $('#live-wpm').textContent = String(snap.netWpm);
     $('#live-raw').textContent = String(snap.rawWpm);
     $('#live-acc').textContent = `${snap.accuracy.toFixed(snap.accuracy % 1 === 0 ? 0 : 1)}%`;
     $('#live-errors').textContent = String(snap.errors);
     $('#live-chars').textContent = String(snap.totalTyped);
-    KD.RaceEngine.update({ active: snap.started && !snap.finished, finished: snap.finished, mode: snap.mode, netWpm: snap.netWpm, progressPct: snap.progressPct, elapsedSec: snap.elapsedSec, durationSec: snap.durationSec, totalChars: snap.totalChars });
+    if (!KD.Multiplayer.isInActiveRace()) {
+      KD.RaceEngine.update({ active: snap.started && !snap.finished, finished: snap.finished, mode: snap.mode, netWpm: snap.netWpm, progressPct: snap.progressPct, elapsedSec: snap.elapsedSec, durationSec: snap.durationSec, totalChars: snap.totalChars });
+    }
   }
 
   async function handleComplete(res) {
@@ -639,6 +721,8 @@
 
     let unlockedNow = false;
     let syncedCloud = false;
+    const mpRoom = res.multiplayer ? KD.Multiplayer.getCurrentRoom() : null;
+
     if (res.totalTyped >= 5 && res.elapsedSec >= 1) {
       const today = KD.Data.getTodayKey();
       state.stats.totalTests += 1;
@@ -667,6 +751,8 @@
 
       const raceRecord = {
         id: Date.now().toString(36),
+        clientRaceId: res.clientRaceId || null,
+        roomId: mpRoom ? mpRoom.id : null,
         mode: res.mode, label: res.label || res.mode,
         difficulty: res.difficulty, category: res.category, lang: res.lang,
         punct: !!res.punct, nums: !!res.nums,
@@ -682,7 +768,7 @@
 
       if (KD.Cloud.isConfigured() && KD.Cloud.isAuthenticated()) {
         try {
-          await KD.Cloud.recordRace(raceRecord);
+          await KD.Cloud.submitRaceResult(raceRecord);
           await KD.Cloud.saveProfileToCloud(state);
           syncedCloud = true;
         } catch (e) {
@@ -694,6 +780,13 @@
     KD.Storage.save();
     updateAuthUI();
     updateDailyStrip();
+
+    if (res.multiplayer && mpRoom) {
+      await KD.Multiplayer.reportFinish(res);
+      switchView('multiplayer');
+      return;
+    }
+
     showResultPanel(res, earnedXp, syncedCloud, unlockedNow);
   }
 
@@ -704,7 +797,7 @@
     $('#res-title').textContent = res.exam ? (res.exam.passed ? 'Exam Practice Passed' : 'Exam Practice Needs Work') : 'Race Complete';
     $('#res-subtitle').textContent = `${res.difficulty} · ${res.category} · ${res.lang === 'hinglish' ? 'Hinglish' : res.lang.toUpperCase()}`;
     $('#res-xp').textContent = `+${earnedXp} XP`;
-    $('#res-sync-note').textContent = syncedCloud ? 'Saved to Cloud & Leaderboard' : (KD.Cloud.isAuthenticated() ? 'Queued for sync' : 'Saved locally');
+    $('#res-sync-note').textContent = syncedCloud ? 'Validated & Saved to Cloud' : (KD.Cloud.isAuthenticated() ? 'Queued for sync' : 'Saved locally');
 
     const eb = $('#res-exam-box');
     if (res.exam) {
@@ -728,7 +821,7 @@
     $('#res-time').textContent = fmtDuration(res.elapsedSec);
 
     const veh = KD.Vehicles.vehicleById(state.garage.selectedVehicle);
-    $('#res-vehicle-svg').innerHTML = KD.Vehicles.renderVehicleSvg(veh.id, KD.Vehicles.getLivery(veh.id, state.garage.vehicleCustom), { width: 82, height: 25 });
+    $('#res-vehicle-svg').innerHTML = KD.Vehicles.renderVehicleSvg(veh.id, KD.Vehicles.getLivery(veh.id, state.garage.vehicleCustom), { width: 88, height: 28 });
     $('#res-vehicle-name').textContent = veh.name;
     $('#res-unlock-note').textContent = unlockedNow ? 'New vehicle unlocked! Check your Garage.' : `${veh.category.toUpperCase()} · Active on Drift Track`;
 
@@ -835,16 +928,20 @@
     $('#stats-streak-pill').textContent = `Streak: ${state.stats.streak || 0} day${state.stats.streak === 1 ? '' : 's'}`;
 
     const hist = state.history || [];
-    const avgWpm = hist.length ? Math.round(hist.reduce((a, b) => a + (b.netWpm || 0), 0) / hist.length) : 0;
+    const avgWpm = KD.Stats.computeAvgWpm(hist);
     const avgAcc = hist.length ? (hist.reduce((a, b) => a + (b.accuracy || 0), 0) / hist.length).toFixed(1) : '0';
+    const curVeh = KD.Vehicles.vehicleById(state.garage.selectedVehicle);
+    const curTheme = KD.Data.THEMES.find((t) => t.id === state.settings.theme) || KD.Data.THEMES[0];
+
     $('#st-pb').textContent = `${state.stats.personalBestWpm || 0} WPM`;
     $('#st-avg-wpm').textContent = String(avgWpm);
     $('#st-avg-acc').textContent = `${avgAcc}%`;
+    $('#st-wins').textContent = String(state.profile.wins || 0);
     $('#st-tests').textContent = String(state.stats.totalTests || 0);
-    $('#st-words').textContent = (state.stats.totalWords || 0).toLocaleString();
+    $('#st-vehicle').textContent = curVeh.name;
+    $('#st-theme').textContent = curTheme.name;
     $('#st-time').textContent = fmtDuration(state.stats.totalTimeSec || 0);
 
-    // Achievements
     const ag = $('#stats-ach-grid'); ag.innerHTML = '';
     const earned = new Set(state.achievements || []);
     $('#ach-count-label').textContent = `${earned.size} / ${KD.Data.ACHIEVEMENTS.length} unlocked`;
@@ -856,7 +953,6 @@
       c.appendChild(st); c.appendChild(sm); ag.appendChild(c);
     });
 
-    // Goals
     const g = state.goals;
     $('#goal-time').value = String(g.dailyTimeMin); $('#goal-wpm').value = String(g.targetWpm);
     $('#goal-acc').value = String(g.targetAcc); $('#goal-sessions').value = String(g.dailySessions);
@@ -900,19 +996,30 @@
     table.appendChild(tb); hc.innerHTML = ''; hc.appendChild(table);
   }
 
+  function renderSoundButtons() {
+    const mode = state.settings.soundMode === 'off' ? 'off' : 'mechanical';
+    $('#btn-sound-mechanical').classList.toggle('active', mode === 'mechanical');
+    $('#btn-sound-off').classList.toggle('active', mode === 'off');
+  }
+
   function renderSettingsView() {
     const s = state.settings;
     renderThemeControls();
     $('#set-vfx').checked = s.visualEffects !== false;
     $('#set-reduced-motion').checked = !!s.reducedMotion;
-    $('#set-font-size').value = String(s.fontSize); $('#val-font-size').textContent = `${s.fontSize}px`;
+
+    $('#set-ui-font').value = s.uiFont || 'Inter';
+    $('#set-typing-font').value = s.typingFont || 'JetBrains Mono';
+    $('#set-font-size').value = String(s.fontSize || 26); $('#val-font-size').textContent = `${s.fontSize || 26}px`;
+    $('#set-line-height').value = String(s.lineHeight || 1.75); $('#val-line-height').textContent = String(Number(s.lineHeight || 1.75).toFixed(2));
+    $('#set-letter-spacing').value = String(s.letterSpacing ?? 0.01); $('#val-letter-spacing').textContent = `${Number(s.letterSpacing ?? 0.01).toFixed(3)}em`;
     $$('#set-caret-group [data-caret]').forEach((b) => b.classList.toggle('active', b.dataset.caret === s.caretStyle));
     $('#set-smooth-caret').checked = !!s.smoothCaret;
-    $('#set-sound-enabled').checked = !!s.soundEnabled;
-    $('#set-kb-sounds').checked = s.kbSounds !== false;
-    $('#set-sound-profile').value = s.soundProfile;
-    const pct = Math.round(s.soundVolume * 100);
+
+    renderSoundButtons();
+    const pct = Math.round((s.soundVolume ?? 0.65) * 100);
     $('#set-sound-volume').value = String(pct); $('#val-volume').textContent = `${pct}%`;
+
     $('#set-drift-track').checked = !!s.driftTrack;
     $('#set-practice-mode').checked = !!s.practiceMode;
     $('#set-backspace-lock').checked = !!s.backspaceLock;
@@ -954,11 +1061,13 @@
     $('#btn-res-board').addEventListener('click', () => switchView('leaderboard'));
     $('#btn-header-auth').addEventListener('click', () => openAuthModal('login'));
     $('#btn-settings-auth').addEventListener('click', () => openAuthModal('login'));
+    $('#btn-mp-signin').addEventListener('click', () => openAuthModal('login'));
+    $('#btn-mp-back-room').addEventListener('click', () => switchView('multiplayer'));
     $('#btn-auth-close').addEventListener('click', () => { $('#modal-auth').hidden = true; });
     $('#modal-auth').addEventListener('click', (e) => { if (e.target === $('#modal-auth')) $('#modal-auth').hidden = true; });
     $$('[data-auth-tab]').forEach((b) => b.addEventListener('click', () => switchAuthTab(b.dataset.authTab)));
 
-    // Real Supabase Auth Forms
+    // Auth Forms
     $('#form-login').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!KD.Cloud.isConfigured()) { showAuthMsg('err', 'Add Supabase URL and anon key to config/supabase-config.js first.'); return; }
@@ -967,7 +1076,7 @@
         await KD.Cloud.signIn({ email: $('#login-email').value, password: $('#login-password').value });
         await syncFromCloud();
         $('#modal-auth').hidden = true;
-        showToast('Signed in. Cloud sync active!');
+        showToast('Signed in. Cloud sync & multiplayer active!');
       } catch (err) {
         showAuthMsg('err', err.message || 'Login failed.');
       } finally { btn.disabled = false; btn.textContent = 'Log In'; }
@@ -1010,11 +1119,15 @@
     });
 
     $('#btn-auth-logout').addEventListener('click', async () => {
+      KD.Multiplayer.disconnectAll();
       await KD.Cloud.signOut();
       updateAuthUI();
       $('#modal-auth').hidden = true;
       showToast('Logged out cleanly.');
     });
+    $('#btn-auth-delete').addEventListener('click', promptDeleteAccount);
+    $('#btn-delete-account').addEventListener('click', promptDeleteAccount);
+
     const doSync = async () => {
       if (!KD.Cloud.isAuthenticated()) { showToast('Sign in to sync with the cloud.'); return; }
       const ok = await syncFromCloud();
@@ -1069,9 +1182,12 @@
       KD.RaceEngine.update(Object.assign({}, KD.TypingEngine.getSnapshot(), { active: KD.TypingEngine.isActive() }));
     });
     $('#btn-toggle-sound').addEventListener('click', () => {
-      const on = !(state.settings.soundEnabled || state.settings.kbSounds);
-      state.settings.soundEnabled = on; state.settings.kbSounds = on;
-      KD.Settings.applyAll(state.settings); scheduleCloudSave(); KD.TypingEngine.focusInput();
+      state.settings.soundMode = state.settings.soundMode === 'off' ? 'mechanical' : 'off';
+      KD.Settings.applyAll(state.settings);
+      if (state.settings.soundMode === 'mechanical') { KD.Sound.unlock(); KD.Sound.playKey('char'); }
+      renderSoundButtons();
+      scheduleCloudSave();
+      KD.TypingEngine.focusInput();
     });
     $('#btn-toggle-track').addEventListener('click', () => {
       state.settings.driftTrack = !state.settings.driftTrack;
@@ -1091,12 +1207,52 @@
     $('#btn-res-weak').addEventListener('click', startWeakKeysDrill);
     $('#btn-res-copy').addEventListener('click', copyResult);
 
+    // Safe Keyboard Shortcuts on Result Screen (NEVER interferes with active typing!)
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+      if (!$('#modal-auth').hidden || !$('#modal-confirm').hidden) {
+        if (e.key === 'Escape') { $('#modal-auth').hidden = true; closeConfirm(); }
+        return;
+      }
+      if (activeView === 'type' && !$('#result-panel').hidden && !KD.Multiplayer.isInActiveRace()) {
+        if (e.key === 'Enter' || e.key === ' ' || (e.key.toLowerCase() === 'r' && !e.shiftKey)) {
+          e.preventDefault();
+          startSession(false);
+        } else if (e.key.toLowerCase() === 'r' && e.shiftKey) {
+          e.preventDefault();
+          startSession(true);
+        } else if (e.key.toLowerCase() === 'w') {
+          e.preventDefault();
+          startWeakKeysDrill();
+        }
+      }
+    });
+
+    // Multiplayer Controls
+    $('#btn-mp-create').addEventListener('click', () => {
+      KD.Multiplayer.createPrivateRoom(Number($('#mp-create-dur').value) || 45, $('#mp-create-diff').value || 'medium');
+    });
+    $('#btn-mp-join').addEventListener('click', () => KD.Multiplayer.joinRoom($('#mp-join-code').value));
+    $('#mp-join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); KD.Multiplayer.joinRoom($('#mp-join-code').value); } });
+    $('#btn-mp-refresh-inv').addEventListener('click', () => KD.Multiplayer.refreshInvitations());
+    $('#btn-mp-copy-link').addEventListener('click', () => KD.Multiplayer.copyInviteLink());
+    $('#btn-mp-share-link').addEventListener('click', () => KD.Multiplayer.shareInviteLink());
+    $('#btn-mp-ready').addEventListener('click', () => KD.Multiplayer.toggleReady());
+    $('#btn-mp-start').addEventListener('click', () => KD.Multiplayer.hostStartRace());
+    $('#btn-mp-leave').addEventListener('click', () => KD.Multiplayer.leaveCurrentRoom());
+    $('#btn-mp-invite-user').addEventListener('click', () => {
+      KD.Multiplayer.invitePlayerByUsername($('#mp-invite-username').value);
+      $('#mp-invite-username').value = '';
+    });
+
     // Garage
     $$('#garage-cat-filter [data-vcat]').forEach((b) => b.addEventListener('click', () => { garageCat = b.dataset.vcat; renderGarageView(); }));
     $('#btn-garage-equip').addEventListener('click', () => {
       if (!state.garage.unlockedVehicles.includes(garageFocusId)) return;
       state.garage.selectedVehicle = garageFocusId;
       applyCurrentVehicleToTrack();
+      KD.Multiplayer.syncVehicleToRoom();
       scheduleCloudSave();
       renderGarageView();
       showToast(`${KD.Vehicles.vehicleById(garageFocusId).name} equipped on Drift Track!`);
@@ -1105,6 +1261,7 @@
       if (state.garage.unlockedVehicles.includes(garageFocusId)) {
         state.garage.selectedVehicle = garageFocusId;
         applyCurrentVehicleToTrack();
+        KD.Multiplayer.syncVehicleToRoom();
         scheduleCloudSave();
       }
       switchView('type');
@@ -1140,17 +1297,44 @@
       scheduleCloudSave(); renderStatsView(); showToast('Goals saved.');
     });
 
-    // Settings
+    // Settings: Visuals & Font Studio
     $('#set-vfx').addEventListener('change', (e) => { state.settings.visualEffects = e.target.checked; KD.Settings.applyAll(state.settings); KD.RaceEngine.setVisualEffects(e.target.checked); scheduleCloudSave(); });
     $('#set-reduced-motion').addEventListener('change', (e) => { state.settings.reducedMotion = e.target.checked; KD.Settings.applyAll(state.settings); scheduleCloudSave(); });
-    $('#set-font-size').addEventListener('input', (e) => { const v = Number(e.target.value) || 24; state.settings.fontSize = v; $('#val-font-size').textContent = `${v}px`; KD.Settings.applyAll(state.settings); scheduleCloudSave(); });
+
+    $('#set-ui-font').addEventListener('change', (e) => { state.settings.uiFont = e.target.value; KD.Settings.applyTypography(state.settings); scheduleCloudSave(); });
+    $('#set-typing-font').addEventListener('change', (e) => { state.settings.typingFont = e.target.value; KD.Settings.applyTypography(state.settings); scheduleCloudSave(); });
+    $('#set-font-size').addEventListener('input', (e) => { const v = Number(e.target.value) || 26; state.settings.fontSize = v; $('#val-font-size').textContent = `${v}px`; KD.Settings.applyTypography(state.settings); scheduleCloudSave(); });
+    $('#set-line-height').addEventListener('input', (e) => { const v = Number(e.target.value) || 1.75; state.settings.lineHeight = v; $('#val-line-height').textContent = v.toFixed(2); KD.Settings.applyTypography(state.settings); scheduleCloudSave(); });
+    $('#set-letter-spacing').addEventListener('input', (e) => { const v = Number(e.target.value); state.settings.letterSpacing = Number.isFinite(v) ? v : 0.01; $('#val-letter-spacing').textContent = `${state.settings.letterSpacing.toFixed(3)}em`; KD.Settings.applyTypography(state.settings); scheduleCloudSave(); });
+    $('#btn-reset-typography').addEventListener('click', () => {
+      KD.Settings.resetTypography(state.settings);
+      renderSettingsView();
+      scheduleCloudSave();
+      showToast('Typography reset to default.');
+    });
+
     $$('#set-caret-group [data-caret]').forEach((b) => b.addEventListener('click', () => { state.settings.caretStyle = b.dataset.caret; KD.Settings.applyAll(state.settings); scheduleCloudSave(); renderSettingsView(); }));
     $('#set-smooth-caret').addEventListener('change', (e) => { state.settings.smoothCaret = e.target.checked; KD.Settings.applyAll(state.settings); scheduleCloudSave(); });
-    $('#set-sound-enabled').addEventListener('change', (e) => { state.settings.soundEnabled = e.target.checked; KD.Settings.applyAll(state.settings); scheduleCloudSave(); });
-    $('#set-kb-sounds').addEventListener('change', (e) => { state.settings.kbSounds = e.target.checked; KD.Settings.applyAll(state.settings); scheduleCloudSave(); });
-    $('#set-sound-profile').addEventListener('change', (e) => { state.settings.soundProfile = e.target.value; KD.Settings.applyAll(state.settings); scheduleCloudSave(); KD.Sound.playKey('char'); });
+
+    // Settings: ONLY 2 sound choices (Mechanical | Off)
+    $('#btn-sound-mechanical').addEventListener('click', () => {
+      state.settings.soundMode = 'mechanical';
+      KD.Settings.applyAll(state.settings);
+      KD.Sound.unlock(); KD.Sound.playKey('char');
+      renderSoundButtons(); scheduleCloudSave();
+    });
+    $('#btn-sound-off').addEventListener('click', () => {
+      state.settings.soundMode = 'off';
+      KD.Settings.applyAll(state.settings);
+      renderSoundButtons(); scheduleCloudSave();
+    });
     $('#set-sound-volume').addEventListener('input', (e) => { const p = Number(e.target.value) || 0; $('#val-volume').textContent = `${p}%`; state.settings.soundVolume = p / 100; KD.Settings.applyAll(state.settings); scheduleCloudSave(); });
-    $('#btn-test-sound').addEventListener('click', () => { KD.Sound.unlock(); KD.Sound.playKey('char'); });
+    $('#btn-test-sound').addEventListener('click', () => {
+      if (state.settings.soundMode === 'off') { showToast('Sound is currently OFF. Switch to Premium Mechanical Keyboard to preview.'); return; }
+      KD.Sound.unlock(); KD.Sound.playKey('char');
+    });
+
+    // Settings: Typing & Racing
     $('#set-drift-track').addEventListener('change', (e) => { state.settings.driftTrack = e.target.checked; KD.Settings.applyAll(state.settings); scheduleCloudSave(); });
     $('#set-practice-mode').addEventListener('change', (e) => { state.settings.practiceMode = e.target.checked; scheduleCloudSave(); renderToolbar(); });
     $('#set-backspace-lock').addEventListener('change', (e) => { state.settings.backspaceLock = e.target.checked; scheduleCloudSave(); if (activeMode !== 'exam') startSession(); });
@@ -1204,13 +1388,11 @@
     $('#btn-modal-confirm').addEventListener('click', () => { const fn = modalConfirmFn; closeConfirm(); if (typeof fn === 'function') fn(); });
     $('#modal-confirm').addEventListener('click', (e) => { if (e.target === $('#modal-confirm')) closeConfirm(); });
 
-    // Break focus dim gracefully on mouse movement away from stage
     document.addEventListener('mousemove', () => {
       if (document.body.classList.contains('is-typing-focus') && !KD.TypingEngine.isActive()) setFocusMode(false);
     });
-
     window.addEventListener('resize', () => { if (!$('#result-panel').hidden && lastResult) KD.Stats.drawResultChart($('#result-chart'), lastResult.timeline); });
-    window.addEventListener('online', () => { flushPendingRaces(); });
+    window.addEventListener('online', () => { flushPendingRaces(); KD.Multiplayer.connectLobby(); });
 
     // PWA Install Prompt
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -1250,6 +1432,7 @@
     $('#exam-backspace-lock').checked = !!state.settings.backspaceLock;
     KD.Settings.applyAll(state.settings);
     renderThemeControls();
+    renderSoundButtons();
     updateAuthUI();
     applyCurrentVehicleToTrack();
     startSession();
@@ -1274,8 +1457,21 @@
   async function init() {
     state = KD.Storage.load();
     populateExamSelects();
+    populateFontSelects();
     showroom = KD.Vehicles.createShowroom($('#garage-showroom'));
     KD.RaceEngine.bind();
+    KD.Multiplayer.init({
+      getState: () => state,
+      showToast,
+      openAuth: openAuthModal,
+      launchRace: launchMultiplayerRace,
+      onWinner: (room) => {
+        if (room && room.winner_username) {
+          showToast(`Official Winner: ${room.winner_display_name || room.winner_username} (${room.winner_wpm} WPM)!`, 4500);
+        }
+        syncFromCloud();
+      }
+    });
     KD.TypingEngine.bind(
       {
         stage: $('#typing-stage'), input: $('#hidden-input'), track: $('#words-track'),
@@ -1290,6 +1486,7 @@
         onLockedBackspace: () => showToast('Backspace Lock is active.', 1400),
         onEscape: (mid) => {
           setFocusMode(false);
+          if (KD.Multiplayer.isInActiveRace()) { switchView('multiplayer'); return; }
           if (mid) openConfirm('Reset Current Race?', 'Discard this active attempt and restart.', 'Reset Race', () => startSession(false));
           else startSession(false);
         }
@@ -1302,10 +1499,20 @@
 
     if (KD.Storage.wasCorrupted()) showToast('Previous local data was corrupted and backed up safely.', 4200);
 
-    // Restore Supabase session silently (never blocks UI / never infinite spinner!)
+    // Handle invite link ?room=XXXXXX
+    const params = new URLSearchParams(window.location.search);
+    const roomCode = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (roomCode.length === 6) {
+      $('#mp-join-code').value = roomCode;
+      switchView('multiplayer');
+    }
+
     if (KD.Cloud.isConfigured()) {
       const user = await KD.Cloud.restoreSession();
-      if (user) await syncFromCloud();
+      if (user) {
+        await syncFromCloud();
+        if (roomCode.length === 6) KD.Multiplayer.joinRoom(roomCode);
+      }
     }
   }
 

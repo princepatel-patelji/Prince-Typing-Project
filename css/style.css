@@ -1,31 +1,41 @@
 /* ══════════════════════════════════════════════════════════════
-   KeyDrift v2.0.0 — css/style.css
-   8 genuinely distinct theme identities (typography, geometry,
-   surface treatment, background texture & palette), Focus Mode,
-   header, Drift Track & distraction-free typing stage.
+   KeyDrift v3.0.0 — css/style.css
+   10 genuinely distinct Prince-branded themes (distinct typography,
+   radii, borders, frosted glass, clay depth, carbon weave, PBT keycaps,
+   textures & palettes) + separate user UI/Typing font bindings.
    ══════════════════════════════════════════════════════════════ */
 
 :root {
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-heading: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --typing-size: 24px;
+  --user-ui-font: "Inter", system-ui, -apple-system, sans-serif;
+  --user-typing-font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --typing-size: 26px;
+  --typing-lh: 1.75;
+  --typing-ls: 0.01em;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --bg-pattern: none;
+  --bg-pattern-size: 24px 24px;
   --card-border-style: solid;
+  --card-border-w: 1px;
+  --card-backdrop: none;
   --heading-track: -0.02em;
+  --heading-transform: none;
+  --btn-bottom-w: 1px;
   --transition: 170ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  --container-max: 1080px;
+  --container-max: 1100px;
 }
 
-/* ── 1. Warm Paper (Default — Editorial desk & serif headings) ── */
-html[data-theme="warm-paper"] {
+/* ── 1. Prince Editorial (Default — Warm paper, serif headings, dot grain) ── */
+html[data-theme="prince-editorial"] {
   --font-heading: Georgia, "Times New Roman", serif;
   --heading-track: -0.015em;
   --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
-  --bg-pattern: radial-gradient(rgba(28, 25, 23, 0.035) 1px, transparent 1px);
+  --bg-pattern: radial-gradient(rgba(28, 25, 23, 0.038) 1px, transparent 1px);
+  --bg-pattern-size: 22px 22px;
   --bg: #F6F2EA; --bg-alt: #EFEAE0; --surface: #FCF9F3; --surface-2: #EAE3D5;
   --border: #DDD5C7; --border-strong: #C4B9A6;
   --text: #1C1917; --text-muted: #5F564B; --text-subtle: #8C8275;
@@ -39,139 +49,196 @@ html[data-theme="warm-paper"] {
   --modal-scrim: rgba(28, 25, 23, 0.42);
 }
 
-/* ── 2. Obsidian Minimal (Razor-sharp architectural dark, 4px corners) ── */
-html[data-theme="obsidian-minimal"] {
-  --font-heading: "Inter", system-ui, sans-serif;
-  --heading-track: -0.03em;
-  --radius-sm: 3px; --radius-md: 4px; --radius-lg: 6px;
-  --bg-pattern: none;
-  --bg: #121211; --bg-alt: #181816; --surface: #1D1D1A; --surface-2: #262622;
-  --border: #2F2F2A; --border-strong: #4A4A42;
-  --text: #EDEBE6; --text-muted: #A4A097; --text-subtle: #6E6B63;
-  --accent: #D98A3C; --accent-ink: #17130E; --accent-soft: #36291A;
-  --brand-bg: #EDEBE6; --brand-fg: #121211;
-  --correct: #68B884; --error: #E0645A; --error-bg: rgba(224, 100, 90, 0.16); --extra: #C44D44; --missed: #E0645A; --caret: #D98A3C;
-  --track-bg: #181816; --ghost-body: #5C5B55;
-  --gold: #E0AA4C; --gold-soft: rgba(224, 170, 76, 0.14); --silver: #A4A4AA; --bronze: #C27B4B;
-  --heat-0: #262623; --heat-1: #3E3326; --heat-2: #66492D; --heat-3: #A36835; --heat-4: #D95745;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.34); --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.48);
-  --modal-scrim: rgba(0, 0, 0, 0.66);
-}
-
-/* ── 3. Matcha Desk (Soft rounded botanical calm linen) ── */
-html[data-theme="matcha-desk"] {
-  --font-heading: "Inter", system-ui, sans-serif;
-  --heading-track: -0.01em;
-  --radius-sm: 10px; --radius-md: 14px; --radius-lg: 20px;
-  --bg-pattern: radial-gradient(rgba(63, 110, 71, 0.045) 1px, transparent 1px);
-  --bg: #EDF2E8; --bg-alt: #E2E9DC; --surface: #F7FAF4; --surface-2: #DCE5D4;
-  --border: #CBD6C1; --border-strong: #AAB89F;
-  --text: #202920; --text-muted: #536153; --text-subtle: #7B8B7B;
-  --accent: #3F6E47; --accent-ink: #F8FBF6; --accent-soft: #D4E4D1;
-  --brand-bg: #202920; --brand-fg: #EDF2E8;
-  --correct: #2B6D47; --error: #B34239; --error-bg: rgba(179, 66, 57, 0.13); --extra: #8E3028; --missed: #B34239; --caret: #3F6E47;
-  --track-bg: #E0E7D9; --ghost-body: #A5B2A0;
-  --gold: #A67E1E; --gold-soft: rgba(166, 126, 30, 0.12); --silver: #6F7B70; --bronze: #99613B;
-  --heat-0: #E1E7DA; --heat-1: #E9D8CE; --heat-2: #E0B29F; --heat-3: #CE806A; --heat-4: #AD4438;
-  --shadow-sm: 0 2px 6px rgba(32, 41, 32, 0.05); --shadow-md: 0 12px 26px rgba(32, 41, 32, 0.1);
-  --modal-scrim: rgba(32, 41, 32, 0.36);
-}
-
-/* ── 4. Espresso (Roastery leather dark + classic serif typography) ── */
-html[data-theme="espresso"] {
-  --font-heading: Georgia, "Times New Roman", serif;
-  --heading-track: 0em;
-  --radius-sm: 5px; --radius-md: 8px; --radius-lg: 12px;
-  --bg-pattern: none;
-  --bg: #1E1815; --bg-alt: #251E1A; --surface: #2B231E; --surface-2: #362C26;
-  --border: #44372F; --border-strong: #625045;
-  --text: #F0E5D8; --text-muted: #B09D8B; --text-subtle: #7C6A5B;
-  --accent: #D49A5A; --accent-ink: #1E1815; --accent-soft: #3D2E20;
-  --brand-bg: #F0E5D8; --brand-fg: #1E1815;
-  --correct: #84B882; --error: #DE6B5D; --error-bg: rgba(222, 107, 93, 0.16); --extra: #C45245; --missed: #DE6B5D; --caret: #D49A5A;
-  --track-bg: #251E1A; --ghost-body: #6E5D50;
-  --gold: #E3B06B; --gold-soft: rgba(227, 176, 107, 0.14); --silver: #B5A89C; --bronze: #C97D4C;
-  --heat-0: #332924; --heat-1: #4A352A; --heat-2: #754C35; --heat-3: #AE6A44; --heat-4: #DB5E4E;
-  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.34); --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.48);
-  --modal-scrim: rgba(12, 8, 6, 0.68);
-}
-
-/* ── 5. Nord Frost (Scandinavian blueprint grid + crisp slate) ── */
-html[data-theme="nord-frost"] {
-  --font-heading: "Inter", system-ui, sans-serif;
+/* ── 2. Prince Glassmorphism (Frosted translucent light UI, cobalt highlights) ── */
+html[data-theme="prince-glassmorphism"] {
+  --font-heading: "Space Grotesk", "Inter", system-ui, sans-serif;
   --heading-track: -0.025em;
-  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 10px;
-  --bg-pattern: linear-gradient(rgba(236, 239, 244, 0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(236, 239, 244, 0.025) 1px, transparent 1px);
-  --bg: #2E3440; --bg-alt: #343B48; --surface: #3B4252; --surface-2: #434C5E;
-  --border: #4C566A; --border-strong: #616E88;
-  --text: #ECEFF4; --text-muted: #B6C0D1; --text-subtle: #7B88A1;
-  --accent: #88C0D0; --accent-ink: #1F242D; --accent-soft: #314752;
-  --brand-bg: #ECEFF4; --brand-fg: #2E3440;
-  --correct: #A3BE8C; --error: #E07A82; --error-bg: rgba(191, 97, 106, 0.2); --extra: #BF616A; --missed: #E07A82; --caret: #88C0D0;
-  --track-bg: #343B48; --ghost-body: #6E7A92;
-  --gold: #EBCB8B; --gold-soft: rgba(235, 203, 139, 0.14); --silver: #C5CEDE; --bronze: #D08770;
-  --heat-0: #41495A; --heat-1: #544D5A; --heat-2: #7A5860; --heat-3: #A55D66; --heat-4: #C95B66;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24); --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.36);
-  --modal-scrim: rgba(20, 24, 32, 0.65);
+  --radius-sm: 10px; --radius-md: 14px; --radius-lg: 20px;
+  --card-backdrop: blur(16px) saturate(135%);
+  --bg-pattern: radial-gradient(circle at 15% 10%, rgba(46, 107, 214, 0.11), transparent 46%),
+                radial-gradient(circle at 85% 90%, rgba(14, 165, 164, 0.10), transparent 48%);
+  --bg-pattern-size: 100% 100%;
+  --bg: #E9EFF7; --bg-alt: rgba(255, 255, 255, 0.56); --surface: rgba(255, 255, 255, 0.68); --surface-2: rgba(229, 237, 248, 0.78);
+  --border: rgba(255, 255, 255, 0.85); --border-strong: rgba(100, 124, 158, 0.34);
+  --text: #0F172A; --text-muted: #475569; --text-subtle: #64748B;
+  --accent: #2E6BD6; --accent-ink: #FFFFFF; --accent-soft: rgba(46, 107, 214, 0.12);
+  --brand-bg: #0F172A; --brand-fg: #FFFFFF;
+  --correct: #15803D; --error: #C82D32; --error-bg: rgba(200, 45, 50, 0.12); --extra: #A32024; --missed: #C82D32; --caret: #2E6BD6;
+  --track-bg: rgba(219, 229, 243, 0.65); --ghost-body: #94A3B8;
+  --gold: #A67B14; --gold-soft: rgba(184, 134, 11, 0.14); --silver: #64748B; --bronze: #9A5B32;
+  --heat-0: rgba(226, 232, 240, 0.85); --heat-1: #DBEAFE; --heat-2: #FDE68A; --heat-3: #FDBA74; --heat-4: #DC2626;
+  --shadow-sm: 0 6px 24px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-md: 0 16px 40px rgba(15, 23, 42, 0.12);
+  --modal-scrim: rgba(15, 23, 42, 0.34);
 }
 
-/* ── 6. Terminal Mono (All-monospace engineering desk, square corners) ── */
-html[data-theme="terminal-mono"] {
-  --font-sans: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-heading: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
-  --heading-track: -0.02em;
-  --radius-sm: 2px; --radius-md: 2px; --radius-lg: 3px;
-  --bg-pattern: repeating-linear-gradient(0deg, transparent 0 3px, rgba(104, 193, 120, 0.022) 3px 4px);
-  --bg: #0D100D; --bg-alt: #121712; --surface: #161C16; --surface-2: #1E271E;
-  --border: #2B362B; --border-strong: #415441;
-  --text: #D7E6D5; --text-muted: #8FA48D; --text-subtle: #5C705B;
-  --accent: #68C178; --accent-ink: #0C120D; --accent-soft: #1B301E;
-  --brand-bg: #D7E6D5; --brand-fg: #0D100D;
-  --correct: #88D994; --error: #E36B63; --error-bg: rgba(227, 107, 99, 0.16); --extra: #C4534B; --missed: #E36B63; --caret: #68C178;
-  --track-bg: #121712; --ghost-body: #4E604D;
-  --gold: #A9D97A; --gold-soft: rgba(169, 217, 122, 0.12); --silver: #8BA089; --bronze: #99A36B;
-  --heat-0: #1D251D; --heat-1: #303021; --heat-2: #573B2A; --heat-3: #8F4938; --heat-4: #CC5248;
-  --shadow-sm: none; --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.5);
-  --modal-scrim: rgba(4, 6, 4, 0.78);
-}
-
-/* ── 7. Solarized Light (Archival manuscript, serif headings, ochre) ── */
-html[data-theme="solarized-light"] {
+/* ── 3. Prince Royale (Deep charcoal + antique brass gold, stately double border) ── */
+html[data-theme="prince-royale"] {
   --font-heading: Georgia, "Times New Roman", serif;
-  --heading-track: -0.01em;
-  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
-  --card-border-style: double;
-  --bg-pattern: none;
-  --bg: #FDF6E3; --bg-alt: #F4ECD6; --surface: #FFFBF0; --surface-2: #ECE3C9;
-  --border: #D4C7A6; --border-strong: #B8A984;
-  --text: #24363D; --text-muted: #586E75; --text-subtle: #839496;
-  --accent: #B58900; --accent-ink: #FFFDF7; --accent-soft: #F3E6B8;
-  --brand-bg: #073642; --brand-fg: #FDF6E3;
-  --correct: #2B7D55; --error: #C03A2B; --error-bg: rgba(192, 58, 43, 0.12); --extra: #9E2C20; --missed: #C03A2B; --caret: #B58900;
-  --track-bg: #EFE6CE; --ghost-body: #B6AD92;
-  --gold: #B58900; --gold-soft: rgba(181, 137, 0, 0.14); --silver: #657B83; --bronze: #A16227;
-  --heat-0: #EAE1C7; --heat-1: #F2D7BA; --heat-2: #E8B18B; --heat-3: #D87A56; --heat-4: #C03A2B;
-  --shadow-sm: 0 1px 2px rgba(7, 54, 66, 0.06); --shadow-md: 0 8px 22px rgba(7, 54, 66, 0.09);
-  --modal-scrim: rgba(7, 54, 66, 0.36);
+  --heading-track: 0.01em;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 10px;
+  --card-border-style: double; --card-border-w: 3px;
+  --bg-pattern: radial-gradient(rgba(200, 155, 60, 0.055) 1px, transparent 1px);
+  --bg-pattern-size: 32px 32px;
+  --bg: #18171C; --bg-alt: #212026; --surface: #25232A; --surface-2: #302E37;
+  --border: #474136; --border-strong: #876E36;
+  --text: #F3EDE0; --text-muted: #BEB5A2; --text-subtle: #8C8371;
+  --accent: #C89B3C; --accent-ink: #18171C; --accent-soft: rgba(200, 155, 60, 0.16);
+  --brand-bg: #C89B3C; --brand-fg: #18171C;
+  --correct: #72B986; --error: #DF665D; --error-bg: rgba(223, 102, 93, 0.18); --extra: #C14F47; --missed: #DF665D; --caret: #C89B3C;
+  --track-bg: #1E1D23; --ghost-body: #69645B;
+  --gold: #DFB759; --gold-soft: rgba(223, 183, 89, 0.16); --silver: #B8B5AD; --bronze: #C98251;
+  --heat-0: #302D33; --heat-1: #4B3E26; --heat-2: #75592A; --heat-3: #AD7A34; --heat-4: #D45646;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.36); --shadow-md: 0 16px 36px rgba(0, 0, 0, 0.56);
+  --modal-scrim: rgba(8, 7, 10, 0.72);
 }
 
-/* ── 8. Carbon Red (Motorsport weave + angled crimson precision) ── */
-html[data-theme="carbon-red"] {
-  --font-heading: "Inter", system-ui, sans-serif;
+/* ── 4. Prince Carbon (Anodized dark carbon weave + precision steel) ── */
+html[data-theme="prince-carbon"] {
+  --font-heading: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
   --heading-track: -0.02em;
-  --radius-sm: 3px; --radius-md: 5px; --radius-lg: 8px;
-  --bg-pattern: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.015) 0 2px, transparent 2px 8px);
-  --bg: #141417; --bg-alt: #1B1B1F; --surface: #202025; --surface-2: #29292F;
-  --border: #33333A; --border-strong: #4D4D57;
-  --text: #F2F0EC; --text-muted: #A6A6AE; --text-subtle: #6E6E78;
-  --accent: #D9413A; --accent-ink: #FFF9F8; --accent-soft: #3D1F1E;
-  --brand-bg: #F2F0EC; --brand-fg: #141417;
-  --correct: #5EB57D; --error: #F06860; --error-bg: rgba(217, 65, 58, 0.18); --extra: #C73A34; --missed: #F06860; --caret: #D9413A;
-  --track-bg: #19191D; --ghost-body: #62626D;
-  --gold: #E0AE52; --gold-soft: rgba(224, 174, 82, 0.14); --silver: #B5B5BD; --bronze: #C77A4A;
+  --heading-transform: uppercase;
+  --radius-sm: 2px; --radius-md: 3px; --radius-lg: 4px;
+  --bg-pattern: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 7px),
+                repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.014) 0 2px, transparent 2px 7px);
+  --bg-pattern-size: 14px 14px;
+  --bg: #121316; --bg-alt: #18191D; --surface: #1E2025; --surface-2: #272A31;
+  --border: #2E323B; --border-strong: #4A505D;
+  --text: #EFECE6; --text-muted: #A1A7B3; --text-subtle: #6A707D;
+  --accent: #9AA5B8; --accent-ink: #121316; --accent-soft: rgba(154, 165, 184, 0.16);
+  --brand-bg: #EFECE6; --brand-fg: #121316;
+  --correct: #6DC08B; --error: #E56A61; --error-bg: rgba(229, 106, 97, 0.18); --extra: #C45149; --missed: #E56A61; --caret: #EFECE6;
+  --track-bg: #17181C; --ghost-body: #585E6B;
+  --gold: #DFB054; --gold-soft: rgba(223, 176, 84, 0.15); --silver: #B5BBC7; --bronze: #C47F4E;
+  --heat-0: #24262C; --heat-1: #373D47; --heat-2: #624D43; --heat-3: #A05844; --heat-4: #D45448;
+  --shadow-sm: none; --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.56);
+  --modal-scrim: rgba(0, 0, 0, 0.72);
+}
+
+/* ── 5. Prince Clay (Soft matte tactile clay surfaces + rounded Outfit feel) ── */
+html[data-theme="prince-clay"] {
+  --font-heading: "Outfit", "Poppins", system-ui, sans-serif;
+  --heading-track: -0.01em;
+  --radius-sm: 12px; --radius-md: 16px; --radius-lg: 24px;
+  --card-border-w: 0px;
+  --bg-pattern: none;
+  --bg: #EFE6DA; --bg-alt: #E6DBCC; --surface: #F6EFE5; --surface-2: #E5D7C6;
+  --border: #D9CBB9; --border-strong: #C2B09B;
+  --text: #2E2622; --text-muted: #675850; --text-subtle: #917F74;
+  --accent: #B85A3A; --accent-ink: #FFFDF9; --accent-soft: #F0D9CE;
+  --brand-bg: #2E2622; --brand-fg: #F6EFE5;
+  --correct: #2F754D; --error: #BA3B30; --error-bg: rgba(186, 59, 48, 0.14); --extra: #992F26; --missed: #BA3B30; --caret: #B85A3A;
+  --track-bg: #E6DACB; --ghost-body: #B3A290;
+  --gold: #A97D19; --gold-soft: rgba(169, 125, 25, 0.14); --silver: #7B736C; --bronze: #A2643D;
+  --heat-0: #E6DBCC; --heat-1: #F2D3C4; --heat-2: #E4AB92; --heat-3: #CE7A5D; --heat-4: #B2422E;
+  --shadow-sm: 6px 6px 14px rgba(135, 114, 92, 0.2), -5px -5px 12px rgba(255, 252, 246, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --shadow-md: 10px 10px 24px rgba(135, 114, 92, 0.26), -6px -6px 18px rgba(255, 252, 246, 0.85);
+  --modal-scrim: rgba(46, 38, 34, 0.38);
+}
+
+/* ── 6. Prince Minimal (Pure monochrome gallery white, zero noise) ── */
+html[data-theme="prince-minimal"] {
+  --font-heading: "Inter", system-ui, sans-serif;
+  --heading-track: -0.035em;
+  --radius-sm: 2px; --radius-md: 4px; --radius-lg: 4px;
+  --bg-pattern: none;
+  --bg: #FFFFFF; --bg-alt: #F4F4F5; --surface: #FFFFFF; --surface-2: #EBEBED;
+  --border: #E4E4E7; --border-strong: #A1A1AA;
+  --text: #18181B; --text-muted: #52525B; --text-subtle: #A1A1AA;
+  --accent: #18181B; --accent-ink: #FFFFFF; --accent-soft: #F4F4F5;
+  --brand-bg: #18181B; --brand-fg: #FFFFFF;
+  --correct: #18181B; --error: #C82829; --error-bg: rgba(200, 40, 41, 0.1); --extra: #9E1F20; --missed: #C82829; --caret: #18181B;
+  --track-bg: #FAFAFA; --ghost-body: #B4B4BC;
+  --gold: #856404; --gold-soft: rgba(133, 100, 4, 0.1); --silver: #71717A; --bronze: #7C5230;
+  --heat-0: #F4F4F5; --heat-1: #E4E4E7; --heat-2: #FECACA; --heat-3: #F87171; --heat-4: #B91C1C;
+  --shadow-sm: none; --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --modal-scrim: rgba(24, 24, 27, 0.36);
+}
+
+/* ── 7. Prince Midnight (Calm deep ink blue, architectural blueprint lines) ── */
+html[data-theme="prince-midnight"] {
+  --font-heading: "Manrope", "Inter", system-ui, sans-serif;
+  --heading-track: -0.025em;
+  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px;
+  --bg-pattern: linear-gradient(rgba(107, 164, 200, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(107, 164, 200, 0.04) 1px, transparent 1px);
+  --bg-pattern-size: 28px 28px;
+  --bg: #0E141E; --bg-alt: #141C29; --surface: #182232; --surface-2: #212E42;
+  --border: #28364C; --border-strong: #3E5270;
+  --text: #E6EEF5; --text-muted: #A1B3C7; --text-subtle: #667B94;
+  --accent: #6BA4C8; --accent-ink: #0B121B; --accent-soft: rgba(107, 164, 200, 0.16);
+  --brand-bg: #E6EEF5; --brand-fg: #0E141E;
+  --correct: #73BF92; --error: #E5747E; --error-bg: rgba(229, 116, 126, 0.18); --extra: #C95B66; --missed: #E5747E; --caret: #6BA4C8;
+  --track-bg: #131B27; --ghost-body: #526780;
+  --gold: #DFBC6E; --gold-soft: rgba(223, 188, 110, 0.14); --silver: #AFC0D4; --bronze: #C98B68;
+  --heat-0: #1E293B; --heat-1: #2F3F52; --heat-2: #594652; --heat-3: #964F59; --heat-4: #C9505C;
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3); --shadow-md: 0 14px 30px rgba(0, 0, 0, 0.48);
+  --modal-scrim: rgba(4, 8, 14, 0.72);
+}
+
+/* ── 8. Prince Racing (Motorsport tarmac, angled crimson apex accents) ── */
+html[data-theme="prince-racing"] {
+  --font-heading: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --heading-track: 0.01em;
+  --heading-transform: uppercase;
+  --radius-sm: 3px; --radius-md: 5px; --radius-lg: 7px;
+  --bg-pattern: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 9px);
+  --bg-pattern-size: 18px 18px;
+  --bg: #141417; --bg-alt: #1C1C21; --surface: #212127; --surface-2: #2B2B33;
+  --border: #34343D; --border-strong: #535361;
+  --text: #F2F0EC; --text-muted: #A9A9B2; --text-subtle: #71717B;
+  --accent: #D9413A; --accent-ink: #FFF8F7; --accent-soft: #3D1F1E;
+  --brand-bg: #D9413A; --brand-fg: #FFFFFF;
+  --correct: #5EB57D; --error: #F26B62; --error-bg: rgba(217, 65, 58, 0.2); --extra: #C73A34; --missed: #F26B62; --caret: #D9413A;
+  --track-bg: #19191E; --ghost-body: #62626D;
+  --gold: #E3B052; --gold-soft: rgba(227, 176, 82, 0.14); --silver: #B5B5BD; --bronze: #C77A4A;
   --heat-0: #29292E; --heat-1: #442B2C; --heat-2: #6E3333; --heat-3: #A63B38; --heat-4: #D9413A;
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.36); --shadow-md: 0 14px 32px rgba(0, 0, 0, 0.5);
-  --modal-scrim: rgba(0, 0, 0, 0.68);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.36); --shadow-md: 0 14px 32px rgba(0, 0, 0, 0.54);
+  --modal-scrim: rgba(0, 0, 0, 0.72);
+}
+
+/* ── 9. Prince Mechanical (Sculpted PBT keycaps, olive & cream deskmat) ── */
+html[data-theme="prince-mechanical"] {
+  --font-heading: "IBM Plex Mono", ui-monospace, monospace;
+  --heading-track: -0.02em;
+  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 10px;
+  --btn-bottom-w: 3px;
+  --bg-pattern: radial-gradient(rgba(36, 38, 34, 0.045) 1px, transparent 1px);
+  --bg-pattern-size: 16px 16px;
+  --bg: #E5E1D6; --bg-alt: #DAD5C8; --surface: #F3F0E7; --surface-2: #DFDACD;
+  --border: #C7C1B2; --border-strong: #9E9889;
+  --text: #242622; --text-muted: #56594F; --text-subtle: #82857A;
+  --accent: #4D6B4A; --accent-ink: #F8FAF7; --accent-soft: #D6E1D4;
+  --brand-bg: #242622; --brand-fg: #F3F0E7;
+  --correct: #386C42; --error: #AE3B32; --error-bg: rgba(174, 59, 50, 0.14); --extra: #8D2B24; --missed: #AE3B32; --caret: #4D6B4A;
+  --track-bg: #DED9CC; --ghost-body: #A5A194;
+  --gold: #A07B23; --gold-soft: rgba(160, 123, 35, 0.14); --silver: #73756C; --bronze: #99643D;
+  --heat-0: #DCD7CA; --heat-1: #E9D2C4; --heat-2: #DDA892; --heat-3: #C4735B; --heat-4: #A63C2E;
+  --shadow-sm: 0 2px 0 #C7C1B2; --shadow-md: 0 6px 0 #B5AFA0, 0 12px 24px rgba(36, 38, 34, 0.14);
+  --modal-scrim: rgba(36, 38, 34, 0.44);
+}
+
+/* ── 10. Prince Spatial (Airy layered slate glass panels, quiet depth) ── */
+html[data-theme="prince-spatial"] {
+  --font-heading: "Poppins", "Inter", system-ui, sans-serif;
+  --heading-track: -0.02em;
+  --radius-sm: 10px; --radius-md: 16px; --radius-lg: 22px;
+  --card-backdrop: blur(14px) saturate(120%);
+  --bg-pattern: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.65), transparent 55%),
+                radial-gradient(circle at 80% 75%, rgba(79, 93, 117, 0.12), transparent 52%);
+  --bg-pattern-size: 100% 100%;
+  --bg: #E3E8EE; --bg-alt: rgba(240, 244, 248, 0.65); --surface: rgba(248, 250, 252, 0.78); --surface-2: rgba(226, 232, 240, 0.85);
+  --border: rgba(255, 255, 255, 0.78); --border-strong: rgba(79, 93, 117, 0.28);
+  --text: #1C2530; --text-muted: #4F5D75; --text-subtle: #78869B;
+  --accent: #4F5D75; --accent-ink: #FFFFFF; --accent-soft: rgba(79, 93, 117, 0.14);
+  --brand-bg: #1C2530; --brand-fg: #FFFFFF;
+  --correct: #256E4A; --error: #BA3838; --error-bg: rgba(186, 56, 56, 0.13); --extra: #962A2A; --missed: #BA3838; --caret: #1C2530;
+  --track-bg: rgba(214, 222, 232, 0.65); --ghost-body: #91A0B2;
+  --gold: #A07B23; --gold-soft: rgba(160, 123, 35, 0.14); --silver: #6C788A; --bronze: #99613B;
+  --heat-0: rgba(221, 228, 236, 0.85); --heat-1: #EFE0D6; --heat-2: #E4B7A4; --heat-3: #CE7F6B; --heat-4: #B44438;
+  --shadow-sm: 0 8px 28px rgba(28, 37, 48, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow-md: 0 18px 42px rgba(28, 37, 48, 0.14);
+  --modal-scrim: rgba(28, 37, 48, 0.36);
 }
 
 /* ── Base Reset ── */
@@ -180,9 +247,10 @@ html, body {
   min-height: 100%;
   background-color: var(--bg);
   background-image: var(--bg-pattern);
-  background-size: 24px 24px;
+  background-size: var(--bg-pattern-size);
+  background-attachment: fixed;
   color: var(--text);
-  font-family: var(--font-sans);
+  font-family: var(--user-ui-font, var(--font-sans));
   font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -199,6 +267,7 @@ a:hover { text-decoration: underline; }
 h1, h2, h3, .page-title, .result-title, .garage-car-title, .champ-name {
   font-family: var(--font-heading);
   letter-spacing: var(--heading-track);
+  text-transform: var(--heading-transform);
 }
 
 .skip-link {
@@ -216,42 +285,34 @@ h1, h2, h3, .page-title, .result-title, .garage-car-title, .champ-name {
 
 .card {
   background: var(--surface);
-  border: 1px var(--card-border-style) var(--border);
+  border: var(--card-border-w) var(--card-border-style) var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  transition: background-color var(--transition), border-color var(--transition), border-radius var(--transition);
+  backdrop-filter: var(--card-backdrop);
+  -webkit-backdrop-filter: var(--card-backdrop);
+  transition: background-color var(--transition), border-color var(--transition), border-radius var(--transition), box-shadow var(--transition);
 }
 
-/* ── Focus Mode (Auto-fades chrome when actively typing!) ── */
-.focus-dim {
-  transition: opacity 260ms ease, filter 260ms ease;
-}
-body.is-typing-focus .focus-dim {
-  opacity: 0.22;
-}
-body.is-typing-focus .site-header {
-  opacity: 0.35;
-}
+/* ── Focus Mode ── */
+.focus-dim { transition: opacity 260ms ease, filter 260ms ease; }
+body.is-typing-focus .focus-dim { opacity: 0.22; }
+body.is-typing-focus .site-header { opacity: 0.35; }
 body.is-typing-focus .focus-dim:hover,
-body.is-typing-focus .site-header:hover {
-  opacity: 1;
-}
+body.is-typing-focus .site-header:hover { opacity: 1; }
 
 /* ── Header ── */
 .site-header {
   position: sticky; top: 0; z-index: 40;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
+  backdrop-filter: var(--card-backdrop);
   transition: opacity 260ms ease, background-color var(--transition);
 }
 .header-inner {
   max-width: var(--container-max);
   margin: 0 auto;
   padding: 11px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
 .brand {
   display: inline-flex; align-items: center; gap: 9px;
@@ -259,8 +320,8 @@ body.is-typing-focus .site-header:hover {
 }
 .brand-mark { display: inline-flex; }
 .brand-copy { display: flex; flex-direction: column; line-height: 1.08; }
-.brand-name { font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; color: var(--text); }
-.brand-tag { font-size: 0.65rem; font-weight: 500; color: var(--text-subtle); margin-top: 2px; }
+.brand-name { font-family: var(--font-heading); font-size: 1.04rem; font-weight: 700; color: var(--text); text-transform: none; }
+.brand-tag { font-size: 0.64rem; font-weight: 500; color: var(--text-subtle); margin-top: 2px; }
 
 .main-nav {
   display: inline-flex; align-items: center; gap: 2px;
@@ -268,9 +329,9 @@ body.is-typing-focus .site-header:hover {
   border-radius: var(--radius-md); border: 1px solid var(--border);
 }
 .nav-link {
-  background: transparent; border: 0; padding: 6px 11px;
+  background: transparent; border: 0; padding: 6px 10px;
   border-radius: calc(var(--radius-sm) + 1px);
-  font-size: 0.81rem; font-weight: 500; color: var(--text-muted);
+  font-size: 0.8rem; font-weight: 500; color: var(--text-muted);
   white-space: nowrap; transition: background var(--transition), color var(--transition);
 }
 .nav-link:hover { color: var(--text); background: var(--surface-2); }
@@ -283,14 +344,14 @@ body.is-typing-focus .site-header:hover {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 9px 5px 10px; border-radius: 99px;
   background: var(--bg-alt); border: 1px solid var(--border);
-  font-size: 0.78rem; font-weight: 500;
+  font-size: 0.77rem; font-weight: 500;
 }
 .profile-pill:hover { border-color: var(--border-strong); }
 .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-subtle); flex-shrink: 0; }
 .sync-dot.online { background: var(--correct); }
-.profile-name { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-name { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile-lvl {
-  font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 99px;
+  font-size: 0.64rem; font-weight: 700; padding: 2px 6px; border-radius: 99px;
   background: var(--accent-soft); color: var(--accent);
 }
 
@@ -299,7 +360,8 @@ body.is-typing-focus .site-header:hover {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 10px; border-radius: var(--radius-sm);
   background: var(--bg-alt); border: 1px solid var(--border);
-  font-size: 0.78rem; font-weight: 500; color: var(--text-muted);
+  border-bottom-width: var(--btn-bottom-w);
+  font-size: 0.77rem; font-weight: 500; color: var(--text-muted);
 }
 .icon-btn:hover { color: var(--text); border-color: var(--border-strong); }
 .theme-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 1px solid var(--border-strong); }
@@ -309,6 +371,7 @@ body.is-typing-focus .site-header:hover {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px;
   padding: 7px 11px; background: var(--bg-alt); border: 1px solid var(--border);
   border-radius: var(--radius-md); margin: 4px auto 14px; width: fit-content; max-width: 100%;
+  backdrop-filter: var(--card-backdrop);
 }
 .tool-group { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px; }
 .tool-sep { width: 1px; height: 17px; background: var(--border-strong); margin: 0 2px; }
@@ -365,8 +428,8 @@ html[data-vfx="on"] .track-speed-lines.active { opacity: 0.55; animation: roadSc
 @keyframes roadScroll { from { background-position-x: 0; } to { background-position-x: -74px; } }
 
 .track-lane {
-  position: relative; height: 31px; display: flex; align-items: center;
-  padding-left: 50px; padding-right: 80px;
+  position: relative; height: 32px; display: flex; align-items: center;
+  padding-left: 50px; padding-right: 84px;
 }
 .track-lane::before {
   content: ""; position: absolute; left: 44px; top: 2px; bottom: 2px;
@@ -407,7 +470,7 @@ html[data-vfx="on"] .car-slot.drifting .skid-marks { width: 28px; opacity: 0.45;
   font-size: 0.72rem; color: var(--text-subtle); margin-top: 5px; font-family: var(--font-mono);
 }
 
-/* ── Live Stats & Stage ── */
+/* ── Live Stats & Typing Stage (Single-origin Caret Safe!) ── */
 .live-stats-row {
   display: flex; align-items: flex-end; justify-content: space-between;
   flex-wrap: wrap; gap: 10px; margin-bottom: 9px;
@@ -420,8 +483,8 @@ html[data-vfx="on"] .car-slot.drifting .skid-marks { width: 28px; opacity: 0.45;
 .live-tools { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tool-icon-btn {
   padding: 6px 10px; border-radius: var(--radius-sm);
-  border: 1px solid var(--border); background: var(--surface);
-  color: var(--text-muted); font-size: 0.76rem; font-weight: 500;
+  border: 1px solid var(--border); border-bottom-width: var(--btn-bottom-w);
+  background: var(--surface); color: var(--text-muted); font-size: 0.76rem; font-weight: 500;
 }
 .tool-icon-btn:hover { color: var(--text); border-color: var(--border-strong); }
 .tool-icon-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
@@ -429,34 +492,44 @@ html[data-vfx="on"] .car-slot.drifting .skid-marks { width: 28px; opacity: 0.45;
 .tool-icon-btn.btn-accent-outline:hover { background: var(--accent); color: var(--accent-ink); }
 
 .typing-stage {
-  position: relative; padding: 28px 30px; min-height: 196px;
+  position: relative; padding: 30px 32px; min-height: 210px;
   cursor: text; overflow: hidden; transition: border-color var(--transition);
 }
 .typing-stage.focused { border-color: var(--border-strong); }
-.typing-stage.has-lock { padding-top: 38px; }
+.typing-stage.has-lock { padding-top: 40px; }
 .hidden-input { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; top: 10px; left: 10px; font-size: 16px; }
 .lock-pill {
   position: absolute; top: 10px; right: 12px;
   font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
   padding: 2px 8px; border-radius: 99px; background: var(--error-bg); color: var(--error); z-index: 4;
 }
-.words-viewport { position: relative; height: calc(var(--typing-size) * 1.72 * 3 + 6px); overflow: hidden; }
+.words-viewport {
+  position: relative;
+  height: calc(var(--typing-size) * var(--typing-lh) * 3 + 8px);
+  overflow: hidden;
+}
 .words-track {
-  position: relative; font-family: var(--font-mono); font-size: var(--typing-size);
-  line-height: 1.72; letter-spacing: 0.01em; display: flex; flex-wrap: wrap; align-content: flex-start;
+  position: relative;
+  font-family: var(--user-typing-font, var(--font-mono));
+  font-size: var(--typing-size);
+  line-height: var(--typing-lh);
+  letter-spacing: var(--typing-ls);
+  display: flex; flex-wrap: wrap; align-content: flex-start;
   column-gap: 0.44em; row-gap: 0; color: var(--text-subtle); user-select: none;
   transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform;
 }
-.word { display: inline-block; border-bottom: 2px solid transparent; white-space: nowrap; }
+/* IMPORTANT: .word MUST stay position: static so ch.offsetParent === .words-track */
+.word { display: inline-block; position: static; border-bottom: 2px solid transparent; white-space: nowrap; }
+.word.word-active { border-bottom-color: var(--border-strong); }
 .word.word-error { border-bottom-color: var(--error); }
-.ch { position: relative; display: inline; color: var(--text-subtle); transition: color 70ms ease; }
+.ch { position: relative; display: inline; color: var(--text-subtle); transition: color 65ms ease; }
 .ch.correct { color: var(--correct); }
 .ch.incorrect { color: var(--error); background: var(--error-bg); border-radius: 2px; }
 .ch.extra { color: var(--extra); background: var(--error-bg); text-decoration: line-through; border-radius: 2px; }
 .ch.missed { color: var(--missed); opacity: 0.65; text-decoration: underline wavy; }
 
-.caret { position: absolute; top: 0; left: 0; background: var(--caret); pointer-events: none; z-index: 3; opacity: 1; }
-.caret.smooth { transition: transform 75ms cubic-bezier(0.22, 1, 0.36, 1), width 75ms ease, height 75ms ease; }
+.caret { position: absolute; top: 0; left: 0; background: var(--caret); pointer-events: none; z-index: 3; opacity: 1; will-change: transform; }
+.caret.smooth { transition: transform 65ms cubic-bezier(0.22, 1, 0.36, 1), width 65ms ease, height 65ms ease; }
 .caret.blink { animation: caretBlink 1.05s step-end infinite; }
 @keyframes caretBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
 .caret-line { width: 2.5px; border-radius: 2px; }
@@ -465,7 +538,7 @@ html[data-vfx="on"] .car-slot.drifting .skid-marks { width: 28px; opacity: 0.45;
 
 .focus-overlay {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  background: var(--surface); opacity: 0.88; backdrop-filter: blur(2px);
+  background: var(--surface); opacity: 0.9; backdrop-filter: blur(2px);
   z-index: 5; font-size: 0.92rem; font-weight: 500; color: var(--text-muted);
 }
 .stage-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
@@ -487,10 +560,6 @@ kbd {
   margin: 0 auto;
   padding: 14px 24px 26px;
   border-top: 1px solid var(--border);
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 0.75rem;
-  color: var(--text-subtle);
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  font-size: 0.75rem; color: var(--text-subtle);
 }

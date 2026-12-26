@@ -1,7 +1,15 @@
 /* ══════════════════════════════════════════════════════════════
-   KeyDrift v2.0.0 — js/typing-engine.js
-   Supports Time, Words, Sentence, Paragraph, Quote, Zen, Custom,
-   Exam, Practice & Daily modes with Difficulty & Word Categories.
+   KeyDrift v3.0.0 — js/typing-engine.js
+   ROOT-CAUSE FIXED Typing Engine:
+   - Fixed double-offset caret jumping bug (uses exact bounding-box
+     coordinates relative to .words-viewport, NEVER double-adds
+     wEl.offsetLeft + ch.offsetLeft!).
+   - Fixed fast-typing keystroke drop on space batches (processes
+     ALL characters in order, e.g. "the qu" commits "the" AND keeps
+     "qu" for the next word!).
+   - In-place span class updates (zero DOM thrashing at 150+ WPM).
+   - Locked hidden input selection to end + IME composition guard.
+   - Safe auto-scroll without ever desyncing caret position.
    ══════════════════════════════════════════════════════════════ */
 window.KeyDrift = window.KeyDrift || {};
 
@@ -22,6 +30,7 @@ window.KeyDrift = window.KeyDrift || {};
       nums: false,
       backspaceLock: false,
       practiceMode: false,
+      multiplayer: false,
       exam: null,
       customText: '',
       fixedText: '',
@@ -29,11 +38,21 @@ window.KeyDrift = window.KeyDrift || {};
       label: ''
     };
 
-    let words = [], typedWords = [], wordEls = [];
-    let curWordIdx = 0, started = false, finished = false;
+    let words = [], typedWords = [], wordEls = [], wordSpanCache = [];
+    let curWordIdx = 0, started = false, finished = false, locked = false;
+    let isComposing = false;
     let startTs = 0, elapsedSec = 0, tickTimer = null;
     let tabArmed = false, tabTimer = null, lineOffset = 0;
     let sessionWeak = {}, timeline = [], lastSampleSec = 0, lastWordText = '';
+    let clientRaceId = '';
+
+    function genUuid() {
+      if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
 
     function bind(elements, cbs) {
       els = elements;
@@ -46,21 +65,40 @@ window.KeyDrift = window.KeyDrift || {};
       inp.addEventListener('focus', () => {
         els.stage.classList.add('focused');
         if (els.focusOverlay) els.focusOverlay.hidden = true;
+        pinInputCursorToEnd();
         updateCaret();
       });
       inp.addEventListener('blur', () => {
         els.stage.classList.remove('focused');
-        if (started && !finished && els.focusOverlay) els.focusOverlay.hidden = false;
+        if (started && !finished && !locked && els.focusOverlay) els.focusOverlay.hidden = false;
       });
+      inp.addEventListener('compositionstart', () => { isComposing = true; });
+      inp.addEventListener('compositionend', () => { isComposing = false; onInput(); });
       inp.addEventListener('keydown', onKeyDown);
       inp.addEventListener('input', onInput);
       inp.addEventListener('paste', (e) => e.preventDefault());
-      window.addEventListener('resize', () => { if (words.length) { updateScroll(); updateCaret(); } });
+      inp.addEventListener('copy', (e) => e.preventDefault());
+      inp.addEventListener('cut', (e) => e.preventDefault());
+      window.addEventListener('resize', () => {
+        if (words.length) { updateScroll(true); updateCaret(); }
+      });
+    }
+
+    function pinInputCursorToEnd() {
+      const inp = els.input;
+      if (!inp) return;
+      try {
+        const len = inp.value.length;
+        if (inp.selectionStart !== len || inp.selectionEnd !== len) {
+          inp.setSelectionRange(len, len);
+        }
+      } catch (e) {}
     }
 
     function focusInput() {
-      if (finished || !els.input) return;
+      if (finished || locked || !els.input) return;
       try { els.input.focus({ preventScroll: true }); } catch (e) { els.input.focus(); }
+      pinInputCursorToEnd();
       if (KD.Sound) KD.Sound.unlock();
     }
 
@@ -74,14 +112,12 @@ window.KeyDrift = window.KeyDrift || {};
       if (Array.isArray(config.fixedWords) && config.fixedWords.length) return config.fixedWords.slice();
       if (config.fixedText && config.fixedText.trim()) return config.fixedText.trim().split(/\s+/);
       if (config.mode === 'sentence') {
-        const s = KD.Data.SENTENCES[Math.floor(Math.random() * KD.Data.SENTENCES.length)];
         config.label = 'Sentence';
-        return s.split(/\s+/);
+        return KD.Data.SENTENCES[Math.floor(Math.random() * KD.Data.SENTENCES.length)].split(/\s+/);
       }
       if (config.mode === 'paragraph') {
-        const p = KD.Data.PARAGRAPHS[Math.floor(Math.random() * KD.Data.PARAGRAPHS.length)];
         config.label = 'Paragraph';
-        return p.split(/\s+/);
+        return KD.Data.PARAGRAPHS[Math.floor(Math.random() * KD.Data.PARAGRAPHS.length)].split(/\s+/);
       }
       if (config.mode === 'quote') {
         const q = KD.Data.QUOTES[Math.floor(Math.random() * KD.Data.QUOTES.length)];
@@ -99,34 +135,74 @@ window.KeyDrift = window.KeyDrift || {};
       const opts = { punct: config.punct, nums: config.nums, difficulty: config.difficulty, category: config.category };
       if (config.mode === 'zen') return KD.Data.generateWords(config.lang, 80, opts);
       if (config.mode === 'words') return KD.Data.generateWords(config.lang, config.wordCount, opts);
-      return KD.Data.generateWords(config.lang, Math.max(80, Math.round((config.durationSec / 60) * 140)), opts);
+      return KD.Data.generateWords(config.lang, Math.max(80, Math.round((config.durationSec / 60) * 150)), opts);
     }
 
-    function renderWordSpan(idx) {
-      const target = words[idx], typed = typedWords[idx] || '', wEl = wordEls[idx];
-      if (!wEl) return;
-      wEl.textContent = '';
-      let hasError = false;
+    function createWordDom(idx) {
+      const target = words[idx];
+      const wEl = document.createElement('span');
+      wEl.className = 'word';
+      wEl.dataset.index = String(idx);
+      const baseSpans = [];
       for (let i = 0; i < target.length; i++) {
         const sp = document.createElement('span');
         sp.className = 'ch';
         sp.textContent = target[i];
-        if (i < typed.length) {
-          if (typed[i] === target[i]) sp.classList.add('correct');
-          else { sp.classList.add('incorrect'); hasError = true; }
-        } else if (idx < curWordIdx) { sp.classList.add('missed'); hasError = true; }
         wEl.appendChild(sp);
+        baseSpans.push(sp);
       }
-      if (typed.length > target.length) {
-        hasError = true;
-        for (let i = target.length; i < typed.length; i++) {
-          const ex = document.createElement('span');
-          ex.className = 'ch extra';
-          ex.textContent = typed[i];
-          wEl.appendChild(ex);
+      wordSpanCache[idx] = { base: baseSpans, extra: [] };
+      return wEl;
+    }
+
+    // Fast IN-PLACE DOM class updater (no rebuilding spans on every keystroke!)
+    function updateWordDom(idx) {
+      const target = words[idx];
+      const typed = typedWords[idx] || '';
+      const wEl = wordEls[idx];
+      const cache = wordSpanCache[idx];
+      if (!wEl || !cache) return;
+
+      let hasError = false;
+      for (let i = 0; i < target.length; i++) {
+        const sp = cache.base[i];
+        if (i < typed.length) {
+          if (typed[i] === target[i]) {
+            sp.className = 'ch correct';
+          } else {
+            sp.className = 'ch incorrect';
+            hasError = true;
+          }
+        } else if (idx < curWordIdx) {
+          sp.className = 'ch missed';
+          hasError = true;
+        } else {
+          sp.className = 'ch';
         }
       }
+
+      // Sync extra spans cleanly without touching base spans
+      const neededExtra = Math.max(0, typed.length - target.length);
+      if (neededExtra > 0) hasError = true;
+      while (cache.extra.length > neededExtra) {
+        const rem = cache.extra.pop();
+        if (rem && rem.parentNode) rem.parentNode.removeChild(rem);
+      }
+      for (let i = 0; i < neededExtra; i++) {
+        const ch = typed[target.length + i];
+        if (cache.extra[i]) {
+          if (cache.extra[i].textContent !== ch) cache.extra[i].textContent = ch;
+        } else {
+          const ex = document.createElement('span');
+          ex.className = 'ch extra';
+          ex.textContent = ch;
+          wEl.appendChild(ex);
+          cache.extra.push(ex);
+        }
+      }
+
       wEl.classList.toggle('word-error', idx < curWordIdx && hasError);
+      wEl.classList.toggle('word-active', idx === curWordIdx);
     }
 
     function appendMoreWords(extraCount = 35) {
@@ -136,23 +212,26 @@ window.KeyDrift = window.KeyDrift || {};
       const base = words.length;
       more.forEach((w, off) => {
         const idx = base + off;
-        words.push(w); typedWords.push('');
-        const wEl = document.createElement('span');
-        wEl.className = 'word'; wEl.dataset.index = String(idx);
-        wordEls.push(wEl); els.track.appendChild(wEl);
-        renderWordSpan(idx);
+        words.push(w);
+        typedWords.push('');
+        const wEl = createWordDom(idx);
+        wordEls.push(wEl);
+        els.track.appendChild(wEl);
       });
     }
 
     function renderAllWords() {
       els.track.textContent = '';
       wordEls = [];
+      wordSpanCache = [];
+      const frag = document.createDocumentFragment();
       for (let i = 0; i < words.length; i++) {
-        const wEl = document.createElement('span');
-        wEl.className = 'word'; wEl.dataset.index = String(i);
-        wordEls.push(wEl); els.track.appendChild(wEl);
-        renderWordSpan(i);
+        const wEl = createWordDom(i);
+        wordEls.push(wEl);
+        frag.appendChild(wEl);
       }
+      els.track.appendChild(frag);
+      for (let i = 0; i < words.length; i++) updateWordDom(i);
       lineOffset = 0;
       els.track.style.transform = 'translateY(0px)';
     }
@@ -163,8 +242,17 @@ window.KeyDrift = window.KeyDrift || {};
       words = (reuseLastWords && lastWordText) ? lastWordText.split(' ') : buildWordList();
       lastWordText = words.join(' ');
       typedWords = words.map(() => '');
-      curWordIdx = 0; started = false; finished = false; startTs = 0; elapsedSec = 0;
-      sessionWeak = {}; timeline = []; lastSampleSec = 0;
+      curWordIdx = 0;
+      started = false;
+      finished = false;
+      locked = !!config.startLocked;
+      isComposing = false;
+      startTs = 0;
+      elapsedSec = 0;
+      sessionWeak = {};
+      timeline = [];
+      lastSampleSec = 0;
+      clientRaceId = genUuid();
 
       if (els.input) els.input.value = '';
       if (els.focusOverlay) els.focusOverlay.hidden = true;
@@ -177,8 +265,20 @@ window.KeyDrift = window.KeyDrift || {};
       if (callbacks.onReset) callbacks.onReset(getSnapshot());
     }
 
+    function unlockAndStart(startEpochMs) {
+      locked = false;
+      startTs = startEpochMs ? Math.max(0, performance.now() - Math.max(0, Date.now() - startEpochMs)) : performance.now();
+      if (!started) {
+        started = true;
+        tickTimer = setInterval(onTick, 100);
+        if (els.caret) els.caret.classList.remove('blink');
+        if (callbacks.onStart) callbacks.onStart();
+      }
+      focusInput();
+    }
+
     function startClock() {
-      if (started) return;
+      if (started || locked) return;
       started = true;
       startTs = performance.now();
       tickTimer = setInterval(onTick, 100);
@@ -189,16 +289,21 @@ window.KeyDrift = window.KeyDrift || {};
     function computeCounts() {
       let correct = 0, incorrect = 0, extra = 0, missed = 0, totalTyped = 0, passageChars = 0;
       for (let i = 0; i < words.length; i++) {
-        const t = words[i], ty = typedWords[i] || '';
+        const t = words[i];
+        const ty = typedWords[i] || '';
         passageChars += t.length + (i < words.length - 1 ? 1 : 0);
         if (i > curWordIdx) continue;
         totalTyped += ty.length;
         const ml = Math.min(t.length, ty.length);
-        for (let k = 0; k < ml; k++) { if (ty[k] === t[k]) correct++; else incorrect++; }
+        for (let k = 0; k < ml; k++) {
+          if (ty[k] === t[k]) correct++;
+          else incorrect++;
+        }
         if (ty.length > t.length) extra += ty.length - t.length;
         if (i < curWordIdx) {
           if (ty.length < t.length) missed += t.length - ty.length;
-          totalTyped += 1; correct += 1;
+          totalTyped += 1;
+          correct += 1;
         }
       }
       return { correct, incorrect, extra, missed, totalTyped, passageChars };
@@ -211,8 +316,16 @@ window.KeyDrift = window.KeyDrift || {};
       const typedProgressChars = typedWords.slice(0, curWordIdx).reduce((a, _, i) => a + words[i].length + 1, 0) + (typedWords[curWordIdx] || '').length;
       const progressPct = totalWordChars > 0 ? Math.min(100, (typedProgressChars / totalWordChars) * 100) : 0;
       return Object.assign({}, counts, metrics, {
-        mode: config.mode, durationSec: config.durationSec, elapsedSec, progressPct,
-        started, finished, totalChars: totalWordChars, curWordIdx, totalWords: words.length
+        clientRaceId,
+        mode: config.mode,
+        durationSec: config.durationSec,
+        elapsedSec,
+        progressPct,
+        started,
+        finished,
+        totalChars: totalWordChars,
+        curWordIdx,
+        totalWords: words.length
       });
     }
 
@@ -225,16 +338,31 @@ window.KeyDrift = window.KeyDrift || {};
     }
 
     function onKeyDown(e) {
-      if (finished) return;
+      if (finished || locked) {
+        if (e.key === 'Escape' && callbacks.onEscape) callbacks.onEscape(false);
+        return;
+      }
+
+      // Prevent native arrow/Home/End keys from moving hidden-input cursor mid-word!
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault();
+        pinInputCursorToEnd();
+        return;
+      }
+
       if (e.key === 'Tab') {
         e.preventDefault();
-        tabArmed = true; clearTimeout(tabTimer);
+        tabArmed = true;
+        clearTimeout(tabTimer);
         tabTimer = setTimeout(() => { tabArmed = false; }, 1600);
         return;
       }
       if (e.key === 'Enter') {
         e.preventDefault();
-        if (tabArmed) { tabArmed = false; if (callbacks.onRestart) callbacks.onRestart(); }
+        if (tabArmed) {
+          tabArmed = false;
+          if (callbacks.onRestart && !config.multiplayer) callbacks.onRestart();
+        }
         return;
       }
       if (e.key === 'Escape') {
@@ -251,70 +379,129 @@ window.KeyDrift = window.KeyDrift || {};
         }
         if (els.input.value.length === 0 && curWordIdx > 0) {
           e.preventDefault();
-          const prevIdx = curWordIdx - 1;
-          curWordIdx = prevIdx;
-          els.input.value = typedWords[prevIdx] || '';
-          renderWordSpan(prevIdx); renderWordSpan(prevIdx + 1);
-          updateScroll(); updateCaret();
+          const oldIdx = curWordIdx;
+          curWordIdx = curWordIdx - 1;
+          els.input.value = typedWords[curWordIdx] || '';
+          pinInputCursorToEnd();
+          updateWordDom(curWordIdx);
+          updateWordDom(oldIdx);
+          updateScroll();
+          updateCaret();
           if (KD.Sound) KD.Sound.playKey('backspace');
           if (callbacks.onUpdate) callbacks.onUpdate(getSnapshot());
-        } else if (els.input.value.length > 0 && KD.Sound) KD.Sound.playKey('backspace');
+        } else if (els.input.value.length > 0 && KD.Sound) {
+          KD.Sound.playKey('backspace');
+        }
       }
     }
 
-    function commitWord() {
-      const target = words[curWordIdx], typed = typedWords[curWordIdx] || '';
-      if (!started && !typed.length) return;
+    function advanceWordFromBuffer() {
+      const target = words[curWordIdx] || '';
+      const typed = typedWords[curWordIdx] || '';
+      if (!started && !typed.length) return false;
+
       if (typed.length < target.length) {
         for (let i = typed.length; i < target.length; i++) recordCharKey(target[i], '');
       }
       const prev = curWordIdx;
       curWordIdx++;
-      renderWordSpan(prev);
-      els.input.value = '';
+      updateWordDom(prev);
       if (KD.Sound) KD.Sound.playKey('space');
-      if ((config.mode === 'time' || config.mode === 'zen') && words.length - curWordIdx < 24) appendMoreWords(35);
-      if (config.mode !== 'time' && config.mode !== 'zen' && curWordIdx >= words.length) { finishTest(); return; }
-      updateScroll(); updateCaret();
-      if (callbacks.onUpdate) callbacks.onUpdate(getSnapshot());
+
+      if ((config.mode === 'time' || config.mode === 'zen') && words.length - curWordIdx < 28) {
+        appendMoreWords(40);
+      }
+      if (config.mode !== 'time' && config.mode !== 'zen' && curWordIdx >= words.length) {
+        updateWordDom(prev);
+        finishTest();
+        return true;
+      }
+      updateWordDom(curWordIdx);
+      return false;
     }
 
     function onInput() {
-      if (finished) { els.input.value = ''; return; }
-      let val = els.input.value;
+      if (isComposing) return;
+      if (finished || locked) { els.input.value = ''; return; }
+
+      let val = els.input.value.replace(/\r?\n/g, '');
       const prevVal = typedWords[curWordIdx] || '';
+
       if (config.backspaceLock && val.length < prevVal.length) {
         els.input.value = prevVal;
+        pinInputCursorToEnd();
         if (KD.Sound) KD.Sound.playKey('error');
         return;
       }
-      val = val.replace(/\r?\n/g, '');
+
+      // Fast-typing safe batch space processor! Never drops characters typed after space!
       if (val.includes(' ')) {
-        const wordPart = val.split(' ')[0];
-        if (!started && wordPart.length > 0) startClock();
-        const target = words[curWordIdx] || '';
-        for (let i = prevVal.length; i < wordPart.length; i++) recordCharKey(target[i], wordPart[i]);
-        typedWords[curWordIdx] = wordPart;
-        renderWordSpan(curWordIdx);
-        commitWord();
+        const segments = val.split(' ');
+        // All segments except the final one are completed words followed by space
+        for (let s = 0; s < segments.length - 1; s++) {
+          const seg = segments[s];
+          const curPrev = typedWords[curWordIdx] || '';
+          if (!started && seg.length > 0) startClock();
+          const target = words[curWordIdx] || '';
+          for (let i = curPrev.length; i < seg.length; i++) {
+            recordCharKey(target[i], seg[i]);
+          }
+          typedWords[curWordIdx] = seg;
+          updateWordDom(curWordIdx);
+          const didFinish = advanceWordFromBuffer();
+          if (didFinish) {
+            els.input.value = '';
+            return;
+          }
+        }
+        // Preserve any trailing characters typed right after the space for the new active word!
+        const remainder = segments[segments.length - 1];
+        if (remainder.length > 0) {
+          const target = words[curWordIdx] || '';
+          for (let i = 0; i < remainder.length; i++) {
+            recordCharKey(target[i], remainder[i]);
+          }
+        }
+        typedWords[curWordIdx] = remainder;
+        els.input.value = remainder;
+        pinInputCursorToEnd();
+        updateWordDom(curWordIdx);
+        updateScroll();
+        updateCaret();
+        if (config.mode !== 'time' && config.mode !== 'zen' && curWordIdx === words.length - 1 && remainder === (words[curWordIdx] || '')) {
+          finishTest();
+          return;
+        }
+        if (callbacks.onUpdate) callbacks.onUpdate(getSnapshot());
         return;
       }
+
+      // Regular non-space typing inside current word
       if (!started && val.length > 0) startClock();
       const target = words[curWordIdx] || '';
       if (val.length > prevVal.length) {
         let hadErr = false;
         for (let i = prevVal.length; i < val.length; i++) {
-          const ch = val[i], exp = target[i];
-          if (exp !== undefined) { recordCharKey(exp, ch); if (ch !== exp) hadErr = true; }
-          else hadErr = true;
+          const ch = val[i];
+          const exp = target[i];
+          if (exp !== undefined) {
+            recordCharKey(exp, ch);
+            if (ch !== exp) hadErr = true;
+          } else {
+            hadErr = true;
+          }
         }
         if (KD.Sound) KD.Sound.playKey(hadErr ? 'error' : 'char');
       }
+
       typedWords[curWordIdx] = val;
-      renderWordSpan(curWordIdx);
-      updateScroll(); updateCaret();
+      updateWordDom(curWordIdx);
+      updateScroll();
+      updateCaret();
+
       if (config.mode !== 'time' && config.mode !== 'zen' && curWordIdx === words.length - 1 && val === target) {
-        finishTest(); return;
+        finishTest();
+        return;
       }
       if (callbacks.onUpdate) callbacks.onUpdate(getSnapshot());
     }
@@ -328,54 +515,98 @@ window.KeyDrift = window.KeyDrift || {};
         const s = getSnapshot();
         timeline.push({ sec: secInt, wpm: s.netWpm, raw: s.rawWpm, errors: s.incorrect + s.extra });
       }
-      if (!config.practiceMode && (config.mode === 'time' || config.mode === 'exam') && elapsedSec >= config.durationSec) {
+      if (!config.practiceMode && (config.mode === 'time' || config.mode === 'exam' || config.multiplayer) && elapsedSec >= config.durationSec) {
         elapsedSec = config.durationSec;
-        finishTest(); return;
+        finishTest();
+        return;
       }
       if (callbacks.onUpdate) callbacks.onUpdate(getSnapshot());
     }
 
-    function updateScroll() {
+    function updateScroll(instant = false) {
       const wEl = wordEls[curWordIdx];
       if (!wEl || !els.track) return;
-      const lineH = parseFloat(getComputedStyle(els.track).lineHeight) || 40;
+      const lineH = parseFloat(getComputedStyle(els.track).lineHeight) || 42;
+      // Keep the active line comfortably on line 2 (index 1) with ZERO caret desync
       const targetOff = Math.max(0, wEl.offsetTop - lineH);
-      if (Math.abs(targetOff - lineOffset) > 2) {
+      if (Math.abs(targetOff - lineOffset) > 1.5 || instant) {
         lineOffset = targetOff;
         els.track.style.transform = `translateY(${-lineOffset}px)`;
       }
     }
 
+    /**
+     * ROOT-CAUSE FIX FOR CURSOR JUMPING:
+     * Previously: `left = wEl.offsetLeft + ch.offsetLeft` DOUBLED coordinates
+     * because `.word` has `position: static`, so `ch.offsetLeft` is already relative
+     * to `.words-track`!
+     * Now: We compute caret coordinates directly relative to `.words-track` using
+     * exact single-origin offsets (`ch.offsetLeft`, `ch.offsetTop - lineOffset`),
+     * with `getBoundingClientRect` fallback if a span ever changes offsetParent.
+     */
     function updateCaret() {
-      const caret = els.caret, wEl = wordEls[curWordIdx];
-      if (!caret || !wEl) return;
+      const caret = els.caret;
+      const wEl = wordEls[curWordIdx];
+      if (!caret || !wEl || !els.track) return;
+
       const typed = typedWords[curWordIdx] || '';
-      const chars = wEl.querySelectorAll('.ch');
+      const cache = wordSpanCache[curWordIdx];
+      const allChs = cache ? cache.base.concat(cache.extra) : [];
       const isBlock = caret.classList.contains('caret-block');
       const isUnder = caret.classList.contains('caret-underline');
-      let left = 0, top = 0, width = isBlock || isUnder ? 12 : 2.5, height = 28;
-      if (!chars.length) { left = wEl.offsetLeft; top = wEl.offsetTop - lineOffset; }
-      else if (typed.length < chars.length) {
-        const ch = chars[typed.length];
-        left = wEl.offsetLeft + ch.offsetLeft; top = wEl.offsetTop + ch.offsetTop - lineOffset;
-        height = ch.offsetHeight || 28; if (isBlock || isUnder) width = ch.offsetWidth || 12;
+
+      const trackRect = els.track.getBoundingClientRect();
+      let left = 0;
+      let top = 0;
+      let width = isBlock || isUnder ? 12 : 2.5;
+      let height = 28;
+
+      if (allChs.length === 0) {
+        const wr = wEl.getBoundingClientRect();
+        left = wr.left - trackRect.left;
+        top = wr.top - trackRect.top - lineOffset;
+        height = wr.height || 28;
+      } else if (typed.length < allChs.length) {
+        const ch = allChs[typed.length];
+        if (ch.offsetParent === els.track) {
+          left = ch.offsetLeft;
+          top = ch.offsetTop - lineOffset;
+        } else {
+          const cr = ch.getBoundingClientRect();
+          left = cr.left - trackRect.left;
+          top = cr.top - trackRect.top - lineOffset;
+        }
+        height = ch.offsetHeight || 28;
+        if (isBlock || isUnder) width = ch.offsetWidth || 12;
       } else {
-        const last = chars[chars.length - 1];
-        left = wEl.offsetLeft + last.offsetLeft + last.offsetWidth; top = wEl.offsetTop + last.offsetTop - lineOffset;
-        height = last.offsetHeight || 28; if (isBlock || isUnder) width = last.offsetWidth || 12;
+        const last = allChs[allChs.length - 1];
+        if (last.offsetParent === els.track) {
+          left = last.offsetLeft + last.offsetWidth;
+          top = last.offsetTop - lineOffset;
+        } else {
+          const cr = last.getBoundingClientRect();
+          left = cr.right - trackRect.left;
+          top = cr.top - trackRect.top - lineOffset;
+        }
+        height = last.offsetHeight || 28;
+        if (isBlock || isUnder) width = last.offsetWidth || 12;
       }
-      if (isUnder) top += height - 3;
-      caret.style.height = `${height}px`;
-      caret.style.width = `${width}px`;
-      caret.style.transform = `translate(${left}px, ${top}px)`;
+
+      if (isUnder) top += Math.max(0, height - 3);
+      caret.style.height = `${Math.round(height)}px`;
+      caret.style.width = `${Math.round(width * 10) / 10}px`;
+      caret.style.transform = `translate3d(${Math.round(left * 10) / 10}px, ${Math.round(top * 10) / 10}px, 0)`;
       if (!started) caret.classList.add('blink');
     }
 
     function finishTest() {
       if (finished) return;
       finished = true;
+      locked = false;
       if (started) elapsedSec = Math.max(elapsedSec, (performance.now() - startTs) / 1000);
-      if (!config.practiceMode && (config.mode === 'time' || config.mode === 'exam')) elapsedSec = Math.min(elapsedSec, config.durationSec);
+      if (!config.practiceMode && (config.mode === 'time' || config.mode === 'exam' || config.multiplayer)) {
+        elapsedSec = Math.min(elapsedSec, config.durationSec);
+      }
       clearTimers();
 
       const snap = getSnapshot();
@@ -399,15 +630,35 @@ window.KeyDrift = window.KeyDrift || {};
         consistency, timeline, sessionWeak, topWeakKeys,
         lang: config.lang, difficulty: config.difficulty, category: config.category,
         punct: config.punct, nums: config.nums, label: config.label,
-        exam: examReport, isDaily: !!config.isDaily, dailyDateKey: config.dailyDateKey || '', wordText: lastWordText
+        exam: examReport, isDaily: !!config.isDaily, dailyDateKey: config.dailyDateKey || '',
+        multiplayer: !!config.multiplayer, wordText: lastWordText
       });
       if (callbacks.onUpdate) callbacks.onUpdate(result);
       if (callbacks.onComplete) callbacks.onComplete(result);
     }
 
-    function abort() { clearTimers(); started = false; finished = false; if (els.input) els.input.value = ''; }
+    function abort() {
+      clearTimers();
+      started = false;
+      finished = false;
+      locked = false;
+      if (els.input) els.input.value = '';
+    }
 
-    return { bind, load, focusInput, finishTest, abort, isActive: () => started && !finished, isFinished: () => finished, getConfig: () => Object.assign({}, config), getSnapshot };
+    return {
+      bind,
+      load,
+      unlockAndStart,
+      focusInput,
+      refreshCaret: () => { if (words.length) { updateScroll(true); updateCaret(); } },
+      finishTest,
+      abort,
+      isActive: () => started && !finished,
+      isFinished: () => finished,
+      isLocked: () => locked,
+      getConfig: () => Object.assign({}, config),
+      getSnapshot
+    };
   }
 
   KD.TypingEngine = createTypingEngine();

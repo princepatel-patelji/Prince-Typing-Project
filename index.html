@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="warm-paper" data-vfx="on">
+<html lang="en" data-theme="prince-editorial" data-vfx="on">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="KeyDrift — Type Faster. Drift Harder. Installable typing racing platform with real Supabase auth, vehicle garage, global leaderboard, and live theme previews.">
+  <meta name="description" content="KeyDrift — Type Faster. Drift Harder. Installable typing racing platform featuring Mahindra Thar &amp; Maruti Swift, 10 Prince themes, Font Studio, mechanical keyboard audio, real Supabase auth, global leaderboard, and private multiplayer racing.">
   <meta name="theme-color" content="#C4552D" id="meta-theme-color">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,6 +13,9 @@
   <link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/responsive.css">
@@ -20,9 +23,9 @@
 <body>
   <a class="skip-link" href="#main-content">Skip to typing area</a>
 
-  <!-- Live Theme Preview Bar (shown on mobile/tap preview before confirming) -->
+  <!-- Live Theme Preview Bar -->
   <div id="theme-preview-bar" class="preview-bar" role="status" aria-live="polite" hidden>
-    <span>Previewing <strong id="preview-theme-name">Theme</strong></span>
+    <span>Previewing <strong id="preview-theme-name">Prince Theme</strong></span>
     <div class="update-actions">
       <button type="button" class="btn btn-sm btn-primary" id="btn-preview-apply">Apply Theme</button>
       <button type="button" class="btn btn-sm btn-ghost" id="btn-preview-cancel">Cancel</button>
@@ -57,6 +60,7 @@
 
       <nav class="main-nav" aria-label="Primary Navigation">
         <button type="button" class="nav-link active" data-view="type">Type</button>
+        <button type="button" class="nav-link" data-view="multiplayer">Race</button>
         <button type="button" class="nav-link" data-view="garage">Garage</button>
         <button type="button" class="nav-link" data-view="leaderboard">Board</button>
         <button type="button" class="nav-link" data-view="practice">Practice</button>
@@ -68,18 +72,18 @@
       <div class="header-right">
         <button type="button" class="icon-btn install-btn" id="btn-pwa-install" hidden title="Install KeyDrift App">Install</button>
 
-        <button type="button" class="profile-pill" id="btn-header-auth" title="Account & Cloud Sync">
+        <button type="button" class="profile-pill" id="btn-header-auth" title="Account &amp; Cloud Sync">
           <span class="sync-dot" id="header-sync-dot" aria-hidden="true"></span>
           <span class="profile-name" id="header-username">Sign In</span>
           <span class="profile-lvl" id="header-level">Lv 1</span>
         </button>
 
         <div class="theme-picker-wrap">
-          <button type="button" class="icon-btn" id="btn-theme-menu" aria-label="Switch theme" aria-haspopup="true" aria-expanded="false" title="Hover to preview themes">
+          <button type="button" class="icon-btn" id="btn-theme-menu" aria-label="Switch theme" aria-haspopup="true" aria-expanded="false" title="Hover to preview Prince themes">
             <span class="theme-dot" id="header-theme-dot" aria-hidden="true"></span>
             <span class="btn-label-sm">Theme</span>
           </button>
-          <div id="theme-popover" class="theme-popover" role="menu" aria-label="Color themes — hover to preview, click to apply" hidden></div>
+          <div id="theme-popover" class="theme-popover" role="menu" aria-label="Prince themes — hover to preview, click to apply" hidden></div>
         </div>
       </div>
     </div>
@@ -144,6 +148,16 @@
         <button type="button" class="btn btn-sm btn-ghost" id="btn-context-exit">Back to Standard</button>
       </div>
 
+      <!-- Inline Multiplayer Track Banner (active only during a real private race) -->
+      <div id="mp-inline-card" class="card mp-inline-track" hidden>
+        <div id="mp-countdown-banner" class="mp-countdown-banner" hidden>Starting soon…</div>
+        <div class="panel-head-row">
+          <span class="badge">LIVE PRIVATE RACE</span>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-mp-back-room">Back to Room Lobby</button>
+        </div>
+        <div id="mp-track-lanes-inline" class="mp-lanes-wrap"></div>
+      </div>
+
       <!-- Custom Text Panel -->
       <div id="custom-text-panel" class="custom-panel card focus-dim" hidden>
         <label for="custom-text-input" class="field-label">Paste or write custom text (plain text only)</label>
@@ -172,7 +186,7 @@
             <span class="track-label">DRIFT TRACK</span>
             <span class="track-status" id="race-status">READY</span>
             <button type="button" class="vehicle-chip-btn" id="btn-track-open-garage" title="Change racing vehicle">
-              <span id="race-vehicle-name">Apex Hatch</span>
+              <span id="race-vehicle-name">Mahindra Thar</span>
               <span aria-hidden="true">▾</span>
             </button>
           </div>
@@ -232,7 +246,7 @@
           </div>
 
           <div class="live-tools focus-dim">
-            <button type="button" class="tool-icon-btn" id="btn-toggle-sound" aria-label="Toggle sound"><span id="ico-sound">Sound On</span></button>
+            <button type="button" class="tool-icon-btn" id="btn-toggle-sound" aria-label="Toggle mechanical sound"><span id="ico-sound">Mech On</span></button>
             <button type="button" class="tool-icon-btn" id="btn-toggle-track" aria-label="Toggle Drift Track"><span id="ico-track">Track On</span></button>
             <button type="button" class="tool-icon-btn" id="btn-toggle-practice" aria-pressed="false" title="Untimed calm practice">Practice</button>
             <button type="button" class="tool-icon-btn btn-accent-outline" id="btn-restart" title="Restart (Tab + Enter)">Restart</button>
@@ -279,7 +293,7 @@
         <div class="result-head">
           <div>
             <span class="badge" id="res-mode-badge">TIME 30s</span>
-            <h2 class="result-title" id="res-title">Session Complete</h2>
+            <h2 class="result-title" id="res-title">Race Complete</h2>
             <p class="muted-sm" id="res-subtitle">English 200 · Standard</p>
           </div>
           <div class="result-badges-col">
@@ -307,7 +321,7 @@
         <div class="res-vehicle-banner">
           <span id="res-vehicle-svg"></span>
           <div>
-            <strong id="res-vehicle-name">Apex Hatch</strong>
+            <strong id="res-vehicle-name">Mahindra Thar</strong>
             <small class="muted-sm" id="res-unlock-note">Vehicle active on Drift Track</small>
           </div>
           <button type="button" class="btn btn-sm btn-ghost" id="btn-res-garage">Open Garage</button>
@@ -346,18 +360,151 @@
           <button type="button" class="btn btn-ghost" id="btn-res-copy">Copy Result</button>
           <button type="button" class="btn btn-ghost" id="btn-res-board">Leaderboard</button>
         </div>
+        <div class="res-shortcut-hint">
+          <span><kbd>Enter</kbd> / <kbd>Space</kbd> / <kbd>R</kbd> next race</span>
+          <span><kbd>Shift</kbd> + <kbd>R</kbd> repeat same text</span>
+          <span><kbd>W</kbd> practice weak keys</span>
+        </div>
       </div>
     </section>
 
-    <!-- ─────────── VIEW: GARAGE (Vehicle Selection + 3D Showroom) ─────────── -->
+    <!-- ─────────── VIEW: PRIVATE MULTIPLAYER RACING ─────────── -->
+    <section id="view-multiplayer" class="view" aria-label="Private Friend Racing" hidden>
+      <div class="section-head head-flex">
+        <div>
+          <h1 class="page-title">Private Friend Racing</h1>
+          <p class="page-sub">Real backend-connected multiplayer rooms using Supabase Realtime, unique room codes, confirmed online presence &amp; atomic winner sync.</p>
+        </div>
+        <span class="mp-conn-pill" id="mp-conn-status" data-status="offline">Offline</span>
+      </div>
+
+      <div id="mp-setup-notice" class="card panel-pad" hidden>
+        <h2 class="card-title">Connect Supabase to Activate Real Multiplayer Racing</h2>
+        <p class="prose">KeyDrift never simulates fake opponents or fake online friends. Private rooms, room codes, invitations, presence, and synchronized winners require your Supabase project:</p>
+        <ol class="setup-steps">
+          <li>Run the upgraded <code>supabase/schema.sql</code> inside your Supabase SQL Editor (creates <code>rooms</code>, <code>room_participants</code>, <code>room_invitations</code>, atomic RPCs &amp; Realtime).</li>
+          <li>Add your public <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> into <code>config/supabase-config.js</code>.</li>
+          <li>Sign in with separate accounts in two browsers/devices to race live!</li>
+        </ol>
+        <p class="muted-sm">See <code>DATABASE-SETUP.md</code> for the complete multiplayer &amp; security checklist.</p>
+      </div>
+
+      <div id="mp-auth-notice" class="card panel-pad empty-state" hidden>
+        <p class="prose">Sign in or create a free KeyDrift account to create private racing rooms, invite friends, and sync official race wins.</p>
+        <div style="margin-top:12px">
+          <button type="button" class="btn btn-primary" id="btn-mp-signin">Sign In / Register</button>
+        </div>
+      </div>
+
+      <!-- Multiplayer Hub (No active room) -->
+      <div id="mp-hub-panel" hidden>
+        <div class="two-col-grid">
+          <div class="card panel-pad">
+            <h2 class="card-title">Create Private Room</h2>
+            <p class="muted-sm">Generate a unique 6-character code &amp; shareable invite link for your friends.</p>
+            <div class="two-input-row" style="margin-top:10px">
+              <label class="field-block">
+                <span class="field-label">Race Duration</span>
+                <select id="mp-create-dur" class="text-input">
+                  <option value="30">30 seconds</option>
+                  <option value="45" selected>45 seconds</option>
+                  <option value="60">60 seconds</option>
+                  <option value="90">90 seconds</option>
+                </select>
+              </label>
+              <label class="field-block">
+                <span class="field-label">Difficulty</span>
+                <select id="mp-create-diff" class="text-input">
+                  <option value="easy">Easy</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
+              </label>
+            </div>
+            <div class="panel-actions-top">
+              <button type="button" class="btn btn-primary" id="btn-mp-create">Create Private Room</button>
+            </div>
+          </div>
+
+          <div class="card panel-pad">
+            <h2 class="card-title">Join With Room Code</h2>
+            <p class="muted-sm">Enter the 6-character room code shared by your friend (e.g. <code>K7P2M9</code>).</p>
+            <div class="mp-invite-bar">
+              <input type="text" id="mp-join-code" class="text-input mono" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase;letter-spacing:0.12em">
+              <button type="button" class="btn btn-primary" id="btn-mp-join">Join Room</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card panel-pad">
+            <div class="panel-head-row">
+              <h2 class="card-title">Confirmed Online Drivers</h2>
+              <span class="badge" id="mp-online-count">0 online</span>
+            </div>
+            <div id="mp-online-list" class="mp-online-list"></div>
+          </div>
+
+          <div class="card panel-pad">
+            <div class="panel-head-row">
+              <h2 class="card-title">Race Invitations</h2>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-mp-refresh-inv">Refresh</button>
+            </div>
+            <div id="mp-invites-list" class="mp-invites-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Private Room Lobby & Winner Panel -->
+      <div id="mp-room-panel" class="card panel-pad" hidden>
+        <div class="mp-room-head">
+          <div>
+            <span class="badge" id="mp-room-status">LOBBY</span>
+            <div class="mp-code-display" id="mp-room-code">------</div>
+            <p class="muted-sm" id="mp-room-meta">—</p>
+          </div>
+          <div class="mp-room-actions">
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-mp-copy-link">Copy Invite Link</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-mp-share-link">Share</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-mp-ready">Mark Ready</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-mp-start">Start Race</button>
+            <button type="button" class="btn btn-sm btn-danger" id="btn-mp-leave">Leave</button>
+          </div>
+        </div>
+
+        <div id="mp-winner-banner" class="mp-winner-banner" hidden></div>
+
+        <h3 class="card-title">Live Race Track</h3>
+        <div id="mp-live-lanes" class="mp-lanes-wrap"></div>
+
+        <div class="two-col-grid" style="margin-top:14px">
+          <div>
+            <h3 class="card-title">Participants</h3>
+            <div id="mp-participants-list" class="mp-part-list"></div>
+          </div>
+          <div>
+            <h3 class="card-title">Invite a Friend by Username</h3>
+            <div class="mp-invite-bar">
+              <input type="text" id="mp-invite-username" class="text-input" maxlength="20" placeholder="friend_username">
+              <button type="button" class="btn btn-secondary" id="btn-mp-invite-user">Send Invite</button>
+            </div>
+            <p class="muted-sm" style="margin-top:6px">Only exact usernames are looked up — private email addresses are never exposed.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── VIEW: GARAGE (Thar, Swift, Sports, Drift, Supercars) ─────────── -->
     <section id="view-garage" class="view" aria-label="Vehicle Garage" hidden>
       <div class="section-head head-flex">
         <div>
           <h1 class="page-title">Vehicle Garage</h1>
-          <p class="page-sub">Choose and customize your racing machine. Your selected vehicle appears live inside every Drift Track race.</p>
+          <p class="page-sub">Choose Mahindra Thar, Maruti Suzuki Swift, Sports, Drift &amp; Supercars. Your equipped vehicle drives live in every race.</p>
         </div>
         <div class="garage-cats" id="garage-cat-filter" role="group" aria-label="Vehicle category">
           <button type="button" class="seg-btn active" data-vcat="all">All</button>
+          <button type="button" class="seg-btn" data-vcat="suv">SUV</button>
+          <button type="button" class="seg-btn" data-vcat="hatchback">Hatchback</button>
           <button type="button" class="seg-btn" data-vcat="sports">Sports</button>
           <button type="button" class="seg-btn" data-vcat="drift">Drift</button>
           <button type="button" class="seg-btn" data-vcat="supercar">Supercars</button>
@@ -369,14 +516,14 @@
         <div class="card panel-pad showroom-card">
           <div class="showroom-head">
             <div>
-              <span class="badge" id="garage-sel-cat">SPORTS</span>
-              <h2 class="garage-car-title" id="garage-car-name">Apex Hatch</h2>
+              <span class="badge" id="garage-sel-cat">SUV</span>
+              <h2 class="garage-car-title" id="garage-car-name">Mahindra Thar</h2>
               <p class="muted-sm" id="garage-car-desc">—</p>
             </div>
             <span class="badge" id="garage-sel-status">EQUIPPED</span>
           </div>
 
-          <canvas id="garage-showroom" class="showroom-canvas" height="220" aria-label="Interactive 3D vehicle preview"></canvas>
+          <canvas id="garage-showroom" class="showroom-canvas" height="225" aria-label="Interactive 3D vehicle preview"></canvas>
 
           <div class="garage-track-preview">
             <span class="muted-sm">Live track preview:</span>
@@ -414,7 +561,7 @@
       <div class="section-head head-flex">
         <div>
           <h1 class="page-title">Global Leaderboard</h1>
-          <p class="page-sub">Real player rankings from the KeyDrift database — highest WPM always leads the board.</p>
+          <p class="page-sub">Real server-validated rankings from Supabase — zero fake users, synchronized wins &amp; live updates.</p>
         </div>
         <div class="lb-controls">
           <div class="tool-group lb-period" id="lb-period-group">
@@ -424,6 +571,7 @@
           </div>
           <select id="lb-sort" class="select-sm" aria-label="Sort leaderboard">
             <option value="wpm">Highest WPM</option>
+            <option value="wins">Most Wins</option>
             <option value="accuracy">Best Accuracy</option>
             <option value="races">Most Races</option>
           </select>
@@ -439,7 +587,7 @@
         <ol class="setup-steps">
           <li>Create a free project on Supabase and run <code>supabase/schema.sql</code> in the SQL Editor.</li>
           <li>Add your public <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> into <code>config/supabase-config.js</code>.</li>
-          <li>Reload KeyDrift — registrations, cloud sync, and live global rankings activate immediately.</li>
+          <li>Reload KeyDrift — registrations, cloud sync, wins, and live rankings activate immediately.</li>
         </ol>
         <p class="muted-sm">Full step-by-step instructions are included inside <code>DATABASE-SETUP.md</code>.</p>
       </div>
@@ -516,11 +664,11 @@
       </div>
     </section>
 
-    <!-- ─────────── VIEW: STATS ─────────── -->
+    <!-- ─────────── VIEW: STATS & PROFILE ─────────── -->
     <section id="view-stats" class="view" aria-label="Statistics and Profile" hidden>
       <div class="section-head">
         <h1 class="page-title">Profile &amp; Statistics</h1>
-        <p class="page-sub">Track progression, unlocked badges, daily goals, key-level accuracy, and race history.</p>
+        <p class="page-sub">Track progression, multiplayer wins, selected vehicle, active theme, badges, daily goals, and race history.</p>
       </div>
 
       <div class="card panel-pad profile-card">
@@ -542,8 +690,10 @@
           <div class="mini-stat"><span>Personal Best</span><strong id="st-pb">0 WPM</strong></div>
           <div class="mini-stat"><span>Avg Net WPM</span><strong id="st-avg-wpm">0</strong></div>
           <div class="mini-stat"><span>Avg Accuracy</span><strong id="st-avg-acc">0%</strong></div>
+          <div class="mini-stat"><span>Wins</span><strong id="st-wins">0</strong></div>
           <div class="mini-stat"><span>Total Races</span><strong id="st-tests">0</strong></div>
-          <div class="mini-stat"><span>Total Words</span><strong id="st-words">0</strong></div>
+          <div class="mini-stat"><span>Selected Vehicle</span><strong id="st-vehicle">Mahindra Thar</strong></div>
+          <div class="mini-stat"><span>Active Theme</span><strong id="st-theme">Prince Editorial</strong></div>
           <div class="mini-stat"><span>Practice Time</span><strong id="st-time">0s</strong></div>
         </div>
       </div>
@@ -581,14 +731,14 @@
     <section id="view-settings" class="view" aria-label="Application Settings" hidden>
       <div class="section-head">
         <h1 class="page-title">Settings</h1>
-        <p class="page-sub">Live theme preview, typography, audio synthesis, racing preferences, privacy, social links, and cloud sync.</p>
+        <p class="page-sub">10 Prince themes with live preview, Font Studio, premium mechanical keyboard sound, racing options, privacy &amp; cloud sync.</p>
       </div>
 
       <div class="settings-grid">
-        <!-- Appearance + Live Theme Preview -->
+        <!-- 10 Prince Themes -->
         <div class="card panel-pad span-full">
           <div class="panel-head-row">
-            <h2 class="card-title">Themes &amp; Live Preview</h2>
+            <h2 class="card-title">Prince Themes &amp; Live Preview</h2>
             <span class="muted-sm">Hover (desktop) or tap (mobile) to preview live — saves only when you click Apply</span>
           </div>
           <div class="theme-grid" id="settings-theme-grid"></div>
@@ -598,37 +748,59 @@
           </div>
         </div>
 
-        <!-- Typography -->
-        <div class="card panel-pad">
-          <h2 class="card-title">Typography &amp; Caret</h2>
-          <label class="field-block"><span class="field-label">Font Size: <strong id="val-font-size">24px</strong></span><input type="range" id="set-font-size" min="16" max="36" step="1" value="24"></label>
-          <div class="field-block">
-            <span class="field-label">Caret Style</span>
-            <div class="tool-group full-group" id="set-caret-group">
-              <button type="button" class="seg-btn active" data-caret="line">Line</button>
-              <button type="button" class="seg-btn" data-caret="block">Block</button>
-              <button type="button" class="seg-btn" data-caret="underline">Underline</button>
-            </div>
+        <!-- Font Studio -->
+        <div class="card panel-pad span-full">
+          <div class="panel-head-row">
+            <h2 class="card-title">Font Studio &amp; Caret</h2>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-reset-typography">Reset to Default</button>
           </div>
-          <label class="toggle-row"><span><strong>Smooth Caret</strong><small>Glide smoothly between characters</small></span><input type="checkbox" id="set-smooth-caret" checked></label>
+          <div class="two-input-row">
+            <label class="field-block">
+              <span class="field-label">Interface Font (UI)</span>
+              <select id="set-ui-font" class="text-input"></select>
+            </label>
+            <label class="field-block">
+              <span class="field-label">Typing Area Font</span>
+              <select id="set-typing-font" class="text-input"></select>
+            </label>
+          </div>
+          <div class="three-input-row">
+            <label class="field-block"><span class="field-label">Typing Size: <strong id="val-font-size">26px</strong></span><input type="range" id="set-font-size" min="18" max="42" step="1" value="26"></label>
+            <label class="field-block"><span class="field-label">Line Spacing: <strong id="val-line-height">1.75</strong></span><input type="range" id="set-line-height" min="1.4" max="2.2" step="0.05" value="1.75"></label>
+            <label class="field-block"><span class="field-label">Letter Spacing: <strong id="val-letter-spacing">0.01em</strong></span><input type="range" id="set-letter-spacing" min="-0.02" max="0.12" step="0.005" value="0.01"></label>
+          </div>
+          <div id="font-live-preview" class="font-preview-box">The quick Thar drifted cleanly at 92 WPM — crisp typing, zero lag.</div>
+          <div class="two-input-row" style="margin-top:12px">
+            <div class="field-block">
+              <span class="field-label">Caret Style</span>
+              <div class="tool-group full-group" id="set-caret-group">
+                <button type="button" class="seg-btn active" data-caret="line">Line</button>
+                <button type="button" class="seg-btn" data-caret="block">Block</button>
+                <button type="button" class="seg-btn" data-caret="underline">Underline</button>
+              </div>
+            </div>
+            <label class="toggle-row compact" style="align-self:flex-end"><span><strong>Smooth Caret</strong><small>Glide smoothly between characters</small></span><input type="checkbox" id="set-smooth-caret" checked></label>
+          </div>
         </div>
 
-        <!-- Sound -->
+        <!-- Sound Design (EXACTLY TWO PRIMARY OPTIONS) -->
         <div class="card panel-pad">
-          <h2 class="card-title">Sound Design</h2>
-          <label class="toggle-row"><span><strong>Sound Effects</strong><small>Error cue, finish chime &amp; unlock alerts</small></span><input type="checkbox" id="set-sound-enabled" checked></label>
-          <label class="toggle-row"><span><strong>Keyboard Sounds</strong><small>Synthesized mechanical keystrokes</small></span><input type="checkbox" id="set-kb-sounds" checked></label>
-          <label class="field-block">
-            <span class="field-label">Switch Profile</span>
-            <select id="set-sound-profile" class="text-input">
-              <option value="thocky">Thocky (Warm PBT)</option>
-              <option value="tactile">Tactile (Crisp Bump)</option>
-              <option value="clicky">Clicky (Mechanical Switch)</option>
-              <option value="linear">Soft Linear (Muted)</option>
-            </select>
-          </label>
-          <label class="field-block"><span class="field-label">Volume: <strong id="val-volume">60%</strong></span><input type="range" id="set-sound-volume" min="0" max="100" step="5" value="60"></label>
-          <button type="button" class="btn btn-sm btn-secondary" id="btn-test-sound">Preview Keystroke</button>
+          <h2 class="card-title">Sound Effects</h2>
+          <p class="muted-sm" style="margin-bottom:9px">Zero cheap beeps or buzzes. Choose acoustic mechanical switch audio or complete silence.</p>
+          <div class="sound-choice-grid" role="group" aria-label="Sound choice">
+            <button type="button" class="sound-choice-card active" id="btn-sound-mechanical" data-sound="mechanical">
+              <strong>Premium Mechanical Keyboard</strong>
+              <small>Damped PBT keycap resonance, natural switch variation &amp; soft spacebar thock.</small>
+            </button>
+            <button type="button" class="sound-choice-card" id="btn-sound-off" data-sound="off">
+              <strong>Sound OFF</strong>
+              <small>Complete silence. Zero audio playback during typing or completion.</small>
+            </button>
+          </div>
+          <label class="field-block"><span class="field-label">Volume: <strong id="val-volume">65%</strong></span><input type="range" id="set-sound-volume" min="0" max="100" step="5" value="65"></label>
+          <div class="panel-actions-top">
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-test-sound">Preview Keystroke</button>
+          </div>
         </div>
 
         <!-- Typing & Racing -->
@@ -654,15 +826,15 @@
         </div>
 
         <!-- Profile, Privacy & Social Links -->
-        <div class="card panel-pad">
-          <h2 class="card-title">Profile &amp; Public Social Links</h2>
+        <div class="card panel-pad span-full">
+          <h2 class="card-title">Profile, Privacy &amp; Public Social Links</h2>
           <div class="two-input-row">
             <label class="field-block"><span class="field-label">Display Name</span><input type="text" id="set-display-name" class="text-input" maxlength="24" placeholder="Your name"></label>
             <label class="field-block"><span class="field-label">Unique Username</span><input type="text" id="set-username" class="text-input" maxlength="20" placeholder="your_handle"></label>
           </div>
           <div class="two-input-row">
-            <label class="field-block"><span class="field-label">Country / Region</span><input type="text" id="set-country" class="text-input" maxlength="28" placeholder="e.g. India"></label>
-            <label class="check-row" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="set-show-country"><span>Show on leaderboard</span></label>
+            <label class="field-block"><span class="field-label">Country / Region (Optional)</span><input type="text" id="set-country" class="text-input" maxlength="28" placeholder="e.g. India"></label>
+            <label class="check-row" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="set-show-country"><span>Show country publicly on leaderboard</span></label>
           </div>
           <div class="social-edit-list">
             <div class="social-edit-row">
@@ -681,19 +853,21 @@
           <div class="panel-actions-top"><button type="button" class="btn btn-primary" id="btn-save-profile">Save Profile &amp; Privacy</button></div>
         </div>
 
-        <!-- Account, Cloud Sync & Backup -->
+        <!-- Account, Cloud Sync, Backup & Data Deletion -->
         <div class="card panel-pad span-full">
           <div class="panel-head-row">
-            <h2 class="card-title">Account, Cloud Sync &amp; Data</h2>
-            <span class="badge" id="settings-cloud-badge">LOCAL MODE</span>
+            <h2 class="card-title">Account, Cloud Sync &amp; Data Protection</h2>
+            <span class="badge" id="settings-cloud-badge">LOCAL CACHE</span>
           </div>
-          <p class="prose" id="settings-cloud-desc">Sign in to sync your profile, selected vehicle, theme, preferences, and real races across devices via Supabase PostgreSQL + Auth.</p>
+          <p class="prose" id="settings-cloud-desc">Sign in to sync your profile, vehicle, theme, font preferences, wins, and real races across devices via Supabase PostgreSQL + RLS.</p>
+          <p class="disclaimer-box">Privacy summary: KeyDrift stores only your username, profile preferences, race statistics, and optional social links you choose to publish. Private email addresses and unchecked social links are never exposed by the public leaderboard view. No <code>service_role</code> secrets are stored in frontend code.</p>
           <div class="data-actions">
             <button type="button" class="btn btn-primary" id="btn-settings-auth">Sign In / Register</button>
             <button type="button" class="btn btn-secondary" id="btn-sync-now">Sync Now</button>
             <button type="button" class="btn btn-secondary" id="btn-export-data">Export Data (JSON)</button>
             <label class="btn btn-secondary file-btn">Import Data (JSON)<input type="file" id="input-import-data" accept="application/json,.json" hidden></label>
             <button type="button" class="btn btn-danger" id="btn-reset-data">Reset Local Data</button>
+            <button type="button" class="btn btn-danger" id="btn-delete-account" hidden>Delete Account</button>
           </div>
         </div>
       </div>
@@ -703,12 +877,12 @@
     <section id="view-about" class="view" aria-label="About KeyDrift" hidden>
       <div class="section-head">
         <h1 class="page-title">About KeyDrift</h1>
-        <p class="page-sub">Type Faster. Drift Harder. Installable typing racing platform built with discipline and clarity.</p>
+        <p class="page-sub">Type Faster. Drift Harder. Precision typing platform engineered for speed, accuracy, and real competition.</p>
       </div>
       <div class="about-grid">
         <div class="card panel-pad">
           <h2 class="card-title">Concept &amp; Craft</h2>
-          <p class="prose">KeyDrift unites three focused experiences: a distraction-free mechanical-keyboard typing desk, a live Drift Track featuring your customized racing vehicle, and real-data training tools including Indian Exam Mode, Weak Keys recovery, and global database rankings.</p>
+          <p class="prose">KeyDrift unites a zero-lag mechanical typing engine, a customizable vehicle garage (including Mahindra Thar &amp; Maruti Suzuki Swift), 10 distinct Prince themes, real Supabase private multiplayer rooms, Indian Exam Mode, and Weak Keys recovery.</p>
         </div>
         <div class="card panel-pad">
           <h2 class="card-title">Transparent Formulas</h2>
@@ -723,9 +897,12 @@
         <div class="card panel-pad">
           <h2 class="card-title">Keyboard Shortcuts</h2>
           <div class="shortcut-table">
-            <div><kbd>Tab</kbd> + <kbd>Enter</kbd><span>Restart race immediately</span></div>
+            <div><kbd>Tab</kbd> + <kbd>Enter</kbd><span>Restart solo race immediately</span></div>
             <div><kbd>Esc</kbd><span>Reset or end current test (confirms mid-race)</span></div>
             <div><kbd>Backspace</kbd><span>Correct characters (unless locked)</span></div>
+            <div><kbd>Enter</kbd> / <kbd>Space</kbd> / <kbd>R</kbd><span>Next Race (on Result screen only)</span></div>
+            <div><kbd>Shift</kbd> + <kbd>R</kbd><span>Repeat same text (Result screen)</span></div>
+            <div><kbd>W</kbd><span>Practice Weak Keys (Result screen)</span></div>
           </div>
         </div>
         <div class="card panel-pad">
@@ -749,7 +926,7 @@
     <span>Created by Prince Patel</span>
   </footer>
 
-  <!-- ═══════════ AUTH MODAL (REAL SUPABASE AUTH) ═══════════ -->
+  <!-- ═══════════ AUTH MODAL ═══════════ -->
   <div id="modal-auth" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
     <div class="modal-card card auth-card">
       <div class="auth-head">
@@ -758,15 +935,16 @@
       </div>
 
       <div id="auth-not-configured" class="disclaimer-box" hidden>
-        <strong>Supabase credentials required.</strong> Add your public <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> to <code>config/supabase-config.js</code> and run <code>supabase/schema.sql</code> to enable real signup, login, cloud sync, and global rankings. See <code>DATABASE-SETUP.md</code>.
+        <strong>Supabase credentials required.</strong> Add your public <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> to <code>config/supabase-config.js</code> and run <code>supabase/schema.sql</code> to enable real signup, login, cloud sync, global rankings, and multiplayer rooms.
       </div>
 
       <div id="auth-signed-in" hidden>
         <p class="prose">Signed in as <strong id="auth-user-email">—</strong></p>
-        <p class="muted-sm" id="auth-user-meta">Cloud sync active across devices.</p>
+        <p class="muted-sm" id="auth-user-meta">Cloud sync &amp; multiplayer active across devices.</p>
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" id="btn-auth-sync">Sync Now</button>
           <button type="button" class="btn btn-danger" id="btn-auth-logout">Log Out</button>
+          <button type="button" class="btn btn-danger" id="btn-auth-delete">Delete Account</button>
         </div>
       </div>
 
@@ -828,6 +1006,7 @@
   <script defer src="js/race-engine.js"></script>
   <script defer src="js/typing-engine.js"></script>
   <script defer src="js/leaderboard.js"></script>
+  <script defer src="js/multiplayer.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "name": "keydrift-pwa",
-  "version": "2.0.0",
-  "description": "KeyDrift — Type Faster. Drift Harder. Installable typing racing PWA with Supabase auth, cloud sync, vehicle garage, global leaderboard, and live theme previews.",
+  "version": "3.0.0",
+  "description": "KeyDrift v3.0.0 — Type Faster. Drift Harder. Installable typing racing PWA with Mahindra Thar & Maruti Swift, 10 Prince themes, Font Studio, mechanical keyboard audio, real Supabase auth, atomic leaderboard, and private multiplayer rooms.",
   "private": true,
   "scripts": {
     "dev": "npx --yes serve . -l 5500",

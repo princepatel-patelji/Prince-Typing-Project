@@ -1,9 +1,8 @@
 /* ══════════════════════════════════════════════════════════════
-   KeyDrift v2.0.0 — js/data.js
-   Wordlists (EN 200, EN 1000, Hinglish), Categories (Common,
-   Code, Business, Literature), Difficulty Filters, Sentences,
-   Paragraphs, Quotes, Indian Exam Passages, Practice Packs,
-   Achievements, Themes & Deterministic Daily Challenge Seed.
+   KeyDrift v3.0.0 — js/data.js
+   10 Prince-Branded Distinct Themes, 10 Professional Fonts,
+   Wordlists (EN 200, EN 1000, Hinglish), Categories, Difficulty,
+   Sentences, Paragraphs, Quotes, Exam Passages & Achievements.
    ══════════════════════════════════════════════════════════════ */
 window.KeyDrift = window.KeyDrift || {};
 
@@ -11,14 +10,38 @@ window.KeyDrift = window.KeyDrift || {};
   'use strict';
 
   const THEMES = [
-    { id: 'warm-paper',       name: 'Warm Paper',       desc: 'Editorial desk · soft serif accents',  themeColor: '#C4552D', swatches: ['#F6F2EA', '#1C1917', '#C4552D'] },
-    { id: 'obsidian-minimal', name: 'Obsidian Minimal', desc: 'Matte carbon · crisp 4px geometry',    themeColor: '#141413', swatches: ['#141413', '#EDEBE6', '#D98A3C'] },
-    { id: 'matcha-desk',      name: 'Matcha Desk',      desc: 'Calm linen · rounded tactile cards',   themeColor: '#3F6E47', swatches: ['#EEF2EA', '#222B22', '#3F6E47'] },
-    { id: 'espresso',         name: 'Espresso',         desc: 'Warm roastery · classic book headings',themeColor: '#1E1815', swatches: ['#1E1815', '#F0E5D8', '#D49A5A'] },
-    { id: 'nord-frost',       name: 'Nord Frost',       desc: 'Slate grid · clean Scandinavian sans', themeColor: '#2E3440', swatches: ['#2E3440', '#ECEFF4', '#88C0D0'] },
-    { id: 'terminal-mono',    name: 'Terminal Mono',    desc: 'All-mono console · sharp 2px rules',   themeColor: '#0E110E', swatches: ['#0E110E', '#D7E6D5', '#68C178'] },
-    { id: 'solarized-light',  name: 'Solarized Light',  desc: 'Parchment archive · double-rule trim', themeColor: '#B58900', swatches: ['#FDF6E3', '#24363D', '#B58900'] },
-    { id: 'carbon-red',       name: 'Carbon Red',       desc: 'Motorsport weave · angled crimson',    themeColor: '#D9413A', swatches: ['#161618', '#F2F0EC', '#D9413A'] }
+    { id: 'prince-editorial',     name: 'Prince Editorial',     desc: 'Warm paper · serif accents',      themeColor: '#C4552D', swatches: ['#F6F2EA', '#1C1917', '#C4552D'] },
+    { id: 'prince-glassmorphism', name: 'Prince Glassmorphism', desc: 'Frosted light · translucent UI',  themeColor: '#2563EB', swatches: ['#EEF2F7', '#0F172A', '#2E6BD6'] },
+    { id: 'prince-royale',        name: 'Prince Royale',        desc: 'Deep ivory · antique brass gold', themeColor: '#A87D28', swatches: ['#1B1A1F', '#F3EDE0', '#C89B3C'] },
+    { id: 'prince-carbon',        name: 'Prince Carbon',        desc: 'Carbon weave · anodized dark',    themeColor: '#4A4E57', swatches: ['#141518', '#EFECE6', '#8C94A3'] },
+    { id: 'prince-clay',          name: 'Prince Clay',          desc: 'Soft tactile · warm terracotta',  themeColor: '#B85A3A', swatches: ['#F0E7DC', '#2E2622', '#B85A3A'] },
+    { id: 'prince-minimal',       name: 'Prince Minimal',       desc: 'Pure monochrome · zero noise',    themeColor: '#18181B', swatches: ['#FFFFFF', '#18181B', '#52525B'] },
+    { id: 'prince-midnight',      name: 'Prince Midnight',      desc: 'Calm ink blue · silver dial',     themeColor: '#3B82A6', swatches: ['#0E141E', '#E6EEF5', '#6BA4C8'] },
+    { id: 'prince-racing',        name: 'Prince Racing',        desc: 'Motorsport track · crimson apex', themeColor: '#D9413A', swatches: ['#151518', '#F2F0EC', '#D9413A'] },
+    { id: 'prince-mechanical',    name: 'Prince Mechanical',    desc: 'PBT keycaps · olive & cream',     themeColor: '#4D6B4A', swatches: ['#EAE7DD', '#242622', '#4D6B4A'] },
+    { id: 'prince-spatial',       name: 'Prince Spatial',       desc: 'Airy depth · frosted slate',      themeColor: '#4F5D75', swatches: ['#E8EDF2', '#1C2530', '#4F5D75'] }
+  ];
+
+  const UI_FONTS = [
+    { id: 'Inter',         name: 'Inter',         stack: '"Inter", system-ui, -apple-system, sans-serif' },
+    { id: 'Roboto',        name: 'Roboto',        stack: '"Roboto", system-ui, -apple-system, sans-serif' },
+    { id: 'Poppins',       name: 'Poppins',       stack: '"Poppins", system-ui, sans-serif' },
+    { id: 'Manrope',       name: 'Manrope',       stack: '"Manrope", system-ui, sans-serif' },
+    { id: 'Space Grotesk', name: 'Space Grotesk', stack: '"Space Grotesk", system-ui, sans-serif' },
+    { id: 'Outfit',        name: 'Outfit',        stack: '"Outfit", system-ui, sans-serif' }
+  ];
+
+  const TYPING_FONTS = [
+    { id: 'JetBrains Mono', name: 'JetBrains Mono', stack: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' },
+    { id: 'Fira Code',      name: 'Fira Code',      stack: '"Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' },
+    { id: 'IBM Plex Mono',  name: 'IBM Plex Mono',  stack: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' },
+    { id: 'Space Mono',     name: 'Space Mono',     stack: '"Space Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' },
+    { id: 'Inter',          name: 'Inter (Sans)',   stack: '"Inter", system-ui, sans-serif' },
+    { id: 'Manrope',        name: 'Manrope (Sans)', stack: '"Manrope", system-ui, sans-serif' },
+    { id: 'Space Grotesk',  name: 'Space Grotesk',  stack: '"Space Grotesk", system-ui, sans-serif' },
+    { id: 'Outfit',         name: 'Outfit (Sans)',  stack: '"Outfit", system-ui, sans-serif' },
+    { id: 'Roboto',         name: 'Roboto (Sans)',  stack: '"Roboto", system-ui, sans-serif' },
+    { id: 'Poppins',        name: 'Poppins (Sans)', stack: '"Poppins", system-ui, sans-serif' }
   ];
 
   const EN_200 = [
@@ -113,7 +136,7 @@ window.KeyDrift = window.KeyDrift || {};
     'urgent','usage','useful','user','usual','valley','value','valve','van','vary','vast','vault','vector','velvet','vendor','venue','verb','verify','verse','vessel',
     'vest','viable','video','view','viewer','villa','vinyl','violin','virtue','vision','visit','visual','vital','vivid','voice','void','volume','vote','vowel','wagon',
     'waist','wait','wake','walk','wall','wallet','wander','warm','warmth','warn','wash','waste','watch','water','wave','wax','weak','wealth','wear','weave',
-    'web','wedge','week','weekly','weight','west','wet','whale','wheat','wheel','white','whole','wide','widely','width','wild','willow','win','wind','window'
+    'web','wedge','week','weekly','weight','west','wet','whale','wheat','wheel','while','white','whole','wide','widely','width','wild','willow','win','wind','window'
   ];
 
   const enSet = new Set(EN_200);
@@ -161,13 +184,6 @@ window.KeyDrift = window.KeyDrift || {};
     'ember','glimmer','citadel','timber','orchard','meridian','epilogue','melancholy','tranquil','resilience','aperture','monolith'
   ];
 
-  const CATEGORIES = [
-    { id: 'common',     name: 'Common' },
-    { id: 'code',       name: 'Code & Tech' },
-    { id: 'business',   name: 'Business' },
-    { id: 'literature', name: 'Literature' }
-  ];
-
   const SENTENCES = [
     'Precision always comes before speed when building durable typing rhythm.',
     'Keep your wrists relaxed and let your eyes read one word ahead of your fingers.',
@@ -195,7 +211,6 @@ window.KeyDrift = window.KeyDrift || {};
     { text: 'Success is the sum of small efforts, repeated day in and day out.', author: 'Robert Collier' },
     { text: 'The best racers look far ahead through the corner. While typing, let your eyes stay one or two words ahead of your hands.', author: 'Drift Principle' },
     { text: 'Quality is never an accident. It is always the result of intelligent effort and patient refinement.', author: 'John Ruskin' },
-    { text: 'Measure what matters honestly. An honest accuracy report today is worth far more than a lucky burst tomorrow.', author: 'Training Log' },
     { text: 'Subah ki shanti me ki gayi practice poora din focus banati hai. Dheere likho, sahi likho, aur roz aage badho.', author: 'Hinglish Reflection' },
     { text: 'Simplicity is prerequisite for reliability.', author: 'Edsger W. Dijkstra' },
     { text: 'It does not matter how slowly you go as long as you do not stop.', author: 'Confucius' },
@@ -231,69 +246,30 @@ window.KeyDrift = window.KeyDrift || {};
   ];
 
   const PRACTICE_PACKS = [
-    {
-      id: 'beginner', title: 'Beginner Flow',
-      desc: 'Short, high-frequency words focused on home-row rhythm and calm finger placement.',
-      meta: '25 words · Easy',
-      config: { mode: 'words', count: 25, lang: 'en200', difficulty: 'easy', category: 'common', punct: false, nums: false, label: 'Beginner Flow' },
-      words: ['sad','lad','dad','fad','ask','all','fall','glad','half','dash','hash','lash','flag','hall','wall','call','ball','tall','same','name','fame','came','game','lake','make','take','bake','rake','lane','cane','safe','save','wave','gave','case','base']
-    },
-    {
-      id: 'accuracy', title: 'Accuracy Control',
-      desc: 'Balanced medium-length words designed to build 97%+ precision before pushing speed.',
-      meta: '30 words · Precision',
-      config: { mode: 'words', count: 30, lang: 'en1000', difficulty: 'medium', category: 'common', punct: false, nums: false, label: 'Accuracy Control' },
-      words: ['clear','steady','focus','margin','polish','detail','strict','record','verify','proper','smooth','bridge','handle','balance','simple','silent','screen','script','system','notice','method','result','reason','signal','source','sample','switch','shadow','silver','symbol']
-    },
-    {
-      id: 'speed', title: 'Speed Burst',
-      desc: 'Fast, flowing words for effortless transitions and sustaining 60+ WPM drift pace.',
-      meta: '30 seconds · Velocity',
-      config: { mode: 'time', time: 30, lang: 'en200', difficulty: 'easy', category: 'common', punct: false, nums: false, label: 'Speed Burst' },
-      words: ['the','and','for','with','that','from','this','have','will','make','time','work','into','just','know','take','like','good','some','more','only','over','back','year','hand','line','plan','open','keep','call','help','run','fast','move','word','type']
-    },
-    {
-      id: 'punctuation', title: 'Punctuation Drill',
-      desc: 'Real commas, periods, colons, quotes, parentheses and question marks in natural prose.',
-      meta: '40 words · @ Punctuation',
-      config: { mode: 'words', count: 40, lang: 'en1000', difficulty: 'medium', category: 'common', punct: true, nums: false, label: 'Punctuation Drill' },
-      words: null
-    },
-    {
-      id: 'numbers', title: 'Number Row Drill',
-      desc: 'Dates, amounts, codes, and numerical sequences to strengthen top-row reach.',
-      meta: '35 words · # Numbers',
-      config: { mode: 'words', count: 35, lang: 'en200', difficulty: 'medium', category: 'common', punct: false, nums: true, label: 'Number Row Drill' },
-      words: null
-    },
-    {
-      id: 'weak-keys', title: 'Weak Keys Recovery',
-      desc: 'Dynamically built from your actual recorded typing errors to fix stubborn letters.',
-      meta: 'Adaptive · Personalized',
-      config: { mode: 'words', count: 30, lang: 'en1000', difficulty: 'medium', category: 'common', punct: false, nums: false, label: 'Weak Keys Drill', isWeakDrill: true },
-      words: null
-    }
+    { id: 'beginner', title: 'Beginner Flow', desc: 'Short, high-frequency words focused on home-row rhythm.', meta: '25 words · Easy', config: { mode: 'words', count: 25, lang: 'en200', difficulty: 'easy', category: 'common', punct: false, nums: false, label: 'Beginner Flow' }, words: ['sad','lad','dad','fad','ask','all','fall','glad','half','dash','hash','lash','flag','hall','wall','call','ball','tall','same','name','fame','came','game','lake','make','take','bake','rake','lane','cane','safe','save','wave','gave','case','base'] },
+    { id: 'accuracy', title: 'Accuracy Control', desc: 'Balanced words to build 97%+ precision before speed.', meta: '30 words · Precision', config: { mode: 'words', count: 30, lang: 'en1000', difficulty: 'medium', category: 'common', punct: false, nums: false, label: 'Accuracy Control' }, words: ['clear','steady','focus','margin','polish','detail','strict','record','verify','proper','smooth','bridge','handle','balance','simple','silent','screen','script','system','notice','method','result','reason','signal','source','sample','switch','shadow','silver','symbol'] },
+    { id: 'speed', title: 'Speed Burst', desc: 'Flowing words to sustain 60+ WPM drift pace.', meta: '30 seconds · Velocity', config: { mode: 'time', time: 30, lang: 'en200', difficulty: 'easy', category: 'common', punct: false, nums: false, label: 'Speed Burst' }, words: ['the','and','for','with','that','from','this','have','will','make','time','work','into','just','know','take','like','good','some','more','only','over','back','year','hand','line','plan','open','keep','call','help','run','fast','move','word','type'] },
+    { id: 'punctuation', title: 'Punctuation Drill', desc: 'Commas, periods, colons, quotes and parentheses.', meta: '40 words · @ Punct', config: { mode: 'words', count: 40, lang: 'en1000', difficulty: 'medium', category: 'common', punct: true, nums: false, label: 'Punctuation Drill' }, words: null },
+    { id: 'numbers', title: 'Number Row Drill', desc: 'Numeric sequences to strengthen top-row reach.', meta: '35 words · # Num', config: { mode: 'words', count: 35, lang: 'en200', difficulty: 'medium', category: 'common', punct: false, nums: true, label: 'Number Row Drill' }, words: null },
+    { id: 'weak-keys', title: 'Weak Keys Recovery', desc: 'Built dynamically from your actual mistyped keys.', meta: 'Adaptive · Personalized', config: { mode: 'words', count: 30, lang: 'en1000', difficulty: 'medium', category: 'common', punct: false, nums: false, label: 'Weak Keys Drill', isWeakDrill: true }, words: null }
   ];
 
   const ACHIEVEMENTS = [
-    { id: 'first_race',    name: 'First Finish',    desc: 'Complete your first typing race' },
-    { id: 'speed_40',      name: 'Steady 40',       desc: 'Reach 40+ Net WPM' },
-    { id: 'drift_60',      name: 'Drift Unlocked',  desc: 'Hit 60+ Net WPM in a race' },
-    { id: 'speed_80',      name: 'Apex Driver',     desc: 'Reach 80+ Net WPM' },
-    { id: 'speed_100',     name: 'Century Club',    desc: 'Reach 100+ Net WPM' },
-    { id: 'acc_98',        name: 'Surgical Hands',  desc: 'Finish with 98%+ accuracy (15+ words)' },
-    { id: 'exam_pass',     name: 'Exam Ready',      desc: 'Pass an Indian Exam simulation' },
-    { id: 'streak_7',      name: '7-Day Rhythm',    desc: 'Maintain a 7-day activity streak' },
-    { id: 'garage_5',      name: 'Collector',       desc: 'Unlock 5 vehicles in your garage' },
-    { id: 'races_10',      name: 'Track Regular',   desc: 'Complete 10 typing races' }
+    { id: 'first_race', name: 'First Finish',   desc: 'Complete your first typing race' },
+    { id: 'speed_40',   name: 'Steady 40',      desc: 'Reach 40+ Net WPM' },
+    { id: 'drift_60',   name: 'Drift Unlocked', desc: 'Hit 60+ Net WPM in a race' },
+    { id: 'speed_80',   name: 'Apex Driver',    desc: 'Reach 80+ Net WPM' },
+    { id: 'speed_100',  name: 'Century Club',   desc: 'Reach 100+ Net WPM' },
+    { id: 'acc_98',     name: 'Surgical Hands', desc: 'Finish with 98%+ accuracy (15+ words)' },
+    { id: 'exam_pass',  name: 'Exam Ready',     desc: 'Pass an Indian Exam simulation' },
+    { id: 'streak_7',   name: '7-Day Rhythm',   desc: 'Maintain a 7-day activity streak' },
+    { id: 'garage_5',   name: 'Collector',      desc: 'Unlock 5 vehicles in your garage' },
+    { id: 'races_10',   name: 'Track Regular',  desc: 'Complete 10 typing races' }
   ];
 
   function hashDate(str) {
     let h = 2166136261 >>> 0;
-    for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619) >>> 0;
-    }
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return h;
   }
   function mulberry32(a) {
@@ -308,15 +284,14 @@ window.KeyDrift = window.KeyDrift || {};
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
-
   function getDailyChallenge(dateKey) {
     const key = dateKey || getTodayKey();
     const rng = mulberry32(hashDate('keydrift-daily-' + key));
     const words = [];
     for (let i = 0; i < 42; i++) words.push(EN_1000[Math.floor(rng() * EN_1000.length)]);
-    const out = words.map((w, idx) => {
+    const out = words.map((w, i) => {
       const r = rng();
-      if (idx === words.length - 1) return w + '.';
+      if (i === words.length - 1) return w + '.';
       if (r < 0.1) return w + ',';
       if (r < 0.14) return w + '.';
       return w;
@@ -334,25 +309,14 @@ window.KeyDrift = window.KeyDrift || {};
     else if (category === 'business') base = BUSINESS_WORDS;
     else if (category === 'literature') base = LITERATURE_WORDS;
     else base = lang === 'en1000' ? EN_1000 : EN_200;
-
-    if (difficulty === 'easy') {
-      const filtered = base.filter((w) => w.length <= 5);
-      return filtered.length >= 25 ? filtered : base;
-    }
-    if (difficulty === 'hard') {
-      const filtered = base.filter((w) => w.length >= 6);
-      return filtered.length >= 25 ? filtered : base;
-    }
+    if (difficulty === 'easy') { const f = base.filter((w) => w.length <= 5); return f.length >= 25 ? f : base; }
+    if (difficulty === 'hard') { const f = base.filter((w) => w.length >= 6); return f.length >= 25 ? f : base; }
     return base;
   }
 
   function generateWords(lang, count, opts = {}) {
-    const source = (Array.isArray(opts.customPool) && opts.customPool.length)
-      ? opts.customPool
-      : pickPool(lang, opts.category || 'common', opts.difficulty || 'medium');
-    const punct = !!opts.punct;
-    const nums = !!opts.nums;
-
+    const source = (Array.isArray(opts.customPool) && opts.customPool.length) ? opts.customPool : pickPool(lang, opts.category || 'common', opts.difficulty || 'medium');
+    const punct = !!opts.punct, nums = !!opts.nums;
     const list = [];
     let prev = '';
     for (let i = 0; i < count; i++) {
@@ -360,16 +324,12 @@ window.KeyDrift = window.KeyDrift || {};
         const len = opts.difficulty === 'easy' ? 2 : opts.difficulty === 'hard' ? 4 : 3;
         let num = '';
         for (let k = 0; k < len; k++) num += k === 0 ? String(1 + Math.floor(Math.random() * 9)) : String(Math.floor(Math.random() * 10));
-        list.push(num);
-        prev = num;
-        continue;
+        list.push(num); prev = num; continue;
       }
       let w = source[Math.floor(Math.random() * source.length)];
       if (source.length > 2 && w === prev) w = source[(source.indexOf(w) + 1) % source.length];
-      prev = w;
-      list.push(w);
+      prev = w; list.push(w);
     }
-
     if (punct) {
       let capNext = true;
       const marks = [',', ',', ',', '.', '.', ';', ':', '!', '?'];
@@ -395,30 +355,15 @@ window.KeyDrift = window.KeyDrift || {};
     const letters = weakKeys.map((k) => k.key.toLowerCase()).filter((ch) => /^[a-z0-9]$/.test(ch));
     if (!letters.length) return null;
     const pool = EN_1000.filter((w) => letters.some((ch) => w.includes(ch)));
-    const scored = pool.map((w) => ({ w, s: letters.reduce((acc, ch) => acc + (w.split(ch).length - 1), 0) }))
-      .sort((a, b) => b.s - a.s);
+    const scored = pool.map((w) => ({ w, s: letters.reduce((acc, ch) => acc + (w.split(ch).length - 1), 0) })).sort((a, b) => b.s - a.s);
     const topPool = scored.slice(0, Math.min(80, scored.length)).map((x) => x.w);
     return topPool.length ? generateWords('en1000', count, { customPool: topPool }) : null;
   }
 
   KD.Data = {
-    THEMES,
-    CATEGORIES,
-    EN_200,
-    EN_1000,
-    HINGLISH,
-    CODE_WORDS,
-    BUSINESS_WORDS,
-    LITERATURE_WORDS,
-    SENTENCES,
-    PARAGRAPHS,
-    QUOTES,
-    EXAM_PASSAGES,
-    PRACTICE_PACKS,
-    ACHIEVEMENTS,
-    getTodayKey,
-    getDailyChallenge,
-    generateWords,
-    generateWeakKeyWords
+    THEMES, UI_FONTS, TYPING_FONTS,
+    EN_200, EN_1000, HINGLISH, CODE_WORDS, BUSINESS_WORDS, LITERATURE_WORDS,
+    SENTENCES, PARAGRAPHS, QUOTES, EXAM_PASSAGES, PRACTICE_PACKS, ACHIEVEMENTS,
+    getTodayKey, getDailyChallenge, generateWords, generateWeakKeyWords
   };
 })(window.KeyDrift);

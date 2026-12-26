@@ -1,7 +1,14 @@
 /* ══════════════════════════════════════════════════════════════
-   KeyDrift v2.0.0 — js/sound.js
-   Procedural Web Audio API synthesizer with separate toggles
-   for keyboard switches vs completion/UI sound effects.
+   KeyDrift v3.0.0 — js/sound.js
+   PREMIUM MECHANICAL KEYBOARD AUDIO ENGINE
+   ONLY TWO CHOICES:
+     1. 'mechanical' — Pre-rendered acoustic PCM switch buffers
+        (layered cherry/tactile stem snap + PBT keycap resonance +
+        damped desk bottom-out, subtle natural variation, hard
+        polyphony cap, zero cheap electronic beeps/buzzes!)
+     2. 'off' — Complete silence (zero AudioContext playback)
+   Generated cleanly via Web Audio Offline/Buffer synthesis so
+   it is 100% original, zero-licensing-risk, zero CDN, zero lag.
    ══════════════════════════════════════════════════════════════ */
 window.KeyDrift = window.KeyDrift || {};
 
@@ -9,13 +16,18 @@ window.KeyDrift = window.KeyDrift || {};
   'use strict';
 
   let ctx = null;
-  let noiseBuf = null;
-  let sfxEnabled = true;
-  let kbEnabled = true;
-  let profile = 'thocky';
-  let volume = 0.6;
+  let masterGain = null;
+  let limiter = null;
+  let mode = 'mechanical'; // 'mechanical' | 'off'
+  let volume = 0.65;
+  let keyBuffers = [];
+  let spaceBuffer = null;
+  let backspaceBuffer = null;
+  let activeVoices = 0;
+  const MAX_VOICES = 8;
 
   function ensureContext() {
+    if (mode === 'off') return null;
     if (ctx) {
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       return ctx;
@@ -24,118 +36,173 @@ window.KeyDrift = window.KeyDrift || {};
     if (!AC) return null;
     try {
       ctx = new AC();
-      const len = Math.floor(ctx.sampleRate * 0.08);
-      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const ch = noiseBuf.getChannelData(0);
-      for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -10;
+      limiter.knee.value = 12;
+      limiter.ratio.value = 6;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.08;
+
+      masterGain = ctx.createGain();
+      masterGain.gain.value = volume * 0.85;
+      masterGain.connect(limiter);
+      limiter.connect(ctx.destination);
+
+      preloadSamples(ctx);
       return ctx;
     } catch (e) {
       return null;
     }
   }
 
+  /**
+   * Builds realistic damped mechanical switch impulse buffers (NO square/sine beeps!).
+   * Combines:
+   *  1. Crisp micro-transient switch actuation click (0.8–2.5ms)
+   *  2. Hollow PBT keycap cavity thud (band-limited damped acoustic decay 18–38ms)
+   *  3. Subtle desk/plate bottom-out body texture
+   */
+  function buildMechanicalBuffer(ac, opts) {
+    const durSec = opts.dur || 0.068;
+    const len = Math.floor(ac.sampleRate * durSec);
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const d = buf.getChannelData(0);
+
+    // Deterministic seeded noise per sample buffer for organic switch variation
+    let seed = opts.seed || 12345;
+    const rand = () => {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return (seed / 4294967296) * 2 - 1;
+    };
+
+    let lp1 = 0, lp2 = 0, bp = 0;
+    const sr = ac.sampleRate;
+    const clickDecay = opts.clickDecay || 0.0016;
+    const bodyFreq = opts.bodyFreq || 195;
+    const bodyDecay = opts.bodyDecay || 0.015;
+    const capFreq = opts.capFreq || 1150;
+    const capDecay = opts.capDecay || 0.0065;
+
+    for (let i = 0; i < len; i++) {
+      const t = i / sr;
+      const n = rand();
+
+      // 1. Switch leaf transient click (sharp damped impulse)
+      const clickEnv = Math.exp(-t / clickDecay);
+      const click = n * clickEnv * (opts.clickGain || 0.72);
+
+      // 2. Band-passed PBT keycap resonance ("thock" / "clack" body)
+      const bodyEnv = Math.exp(-t / bodyDecay);
+      const bodyTone = Math.sin(2 * Math.PI * (bodyFreq * (1 - t * 3.8)) * t) * bodyEnv * (opts.bodyGain || 0.42);
+
+      // 3. Keycap hollow housing ping (filtered short burst)
+      const capEnv = Math.exp(-t / capDecay);
+      const capSig = Math.sin(2 * Math.PI * capFreq * t + n * 0.18) * capEnv * (opts.capGain || 0.22);
+
+      // 4. Desk/plate low thump
+      lp1 += 0.08 * (n - lp1);
+      const desk = lp1 * Math.exp(-t / 0.022) * (opts.deskGain || 0.48);
+
+      // Mix and gently high-cut to remove digital harshness
+      const raw = click + bodyTone + capSig + desk;
+      lp2 += (opts.smooth || 0.46) * (raw - lp2);
+      bp = lp2;
+
+      // Short fade-out at tail prevents click artifact
+      const tailFade = i > len - 120 ? (len - i) / 120 : 1;
+      d[i] = Math.tanh(bp * 0.92) * tailFade;
+    }
+    return buf;
+  }
+
+  function preloadSamples(ac) {
+    keyBuffers = [
+      { seed: 101, bodyFreq: 185, capFreq: 1120, clickGain: 0.70, bodyGain: 0.45, deskGain: 0.50 },
+      { seed: 202, bodyFreq: 202, capFreq: 1210, clickGain: 0.74, bodyGain: 0.42, deskGain: 0.46 },
+      { seed: 303, bodyFreq: 176, capFreq: 1050, clickGain: 0.66, bodyGain: 0.48, deskGain: 0.54 },
+      { seed: 404, bodyFreq: 214, capFreq: 1280, clickGain: 0.76, bodyGain: 0.40, deskGain: 0.44 },
+      { seed: 505, bodyFreq: 192, capFreq: 1165, clickGain: 0.72, bodyGain: 0.44, deskGain: 0.48 },
+      { seed: 606, bodyFreq: 181, capFreq: 1090, clickGain: 0.68, bodyGain: 0.47, deskGain: 0.52 }
+    ].map((o) => buildMechanicalBuffer(ac, o));
+
+    // Deeper stabilized spacebar thock
+    spaceBuffer = buildMechanicalBuffer(ac, {
+      seed: 909, dur: 0.088, bodyFreq: 118, bodyDecay: 0.024, capFreq: 690, capDecay: 0.011,
+      clickGain: 0.62, bodyGain: 0.58, deskGain: 0.66, smooth: 0.38
+    });
+
+    // Slightly firmer muted backspace tap
+    backspaceBuffer = buildMechanicalBuffer(ac, {
+      seed: 707, dur: 0.072, bodyFreq: 148, bodyDecay: 0.019, capFreq: 860, capDecay: 0.008,
+      clickGain: 0.65, bodyGain: 0.50, deskGain: 0.56, smooth: 0.42
+    });
+  }
+
   function configure(opts = {}) {
-    if (typeof opts.enabled === 'boolean') sfxEnabled = opts.enabled;
-    if (typeof opts.kbSounds === 'boolean') kbEnabled = opts.kbSounds;
-    if (typeof opts.profile === 'string') profile = opts.profile;
+    if (opts.soundMode === 'off' || opts.soundMode === 'mechanical') mode = opts.soundMode;
+    else if (typeof opts.enabled === 'boolean') mode = opts.enabled ? 'mechanical' : 'off';
     if (typeof opts.volume === 'number' && Number.isFinite(opts.volume)) {
       volume = Math.max(0, Math.min(1, opts.volume));
+    }
+    if (masterGain && ctx) {
+      masterGain.gain.setTargetAtTime(mode === 'mechanical' ? volume * 0.85 : 0, ctx.currentTime, 0.015);
     }
   }
 
   function playKey(kind = 'char') {
-    if (!kbEnabled || volume <= 0.005) return;
+    if (mode !== 'mechanical' || volume <= 0.01) return;
+    if (activeVoices >= MAX_VOICES) return; // Zero audio overload during 180+ WPM typing!
     const ac = ensureContext();
-    if (!ac) return;
-    const now = ac.currentTime;
-    const v = volume * 0.34;
-    const jitter = 0.94 + Math.random() * 0.12;
+    if (!ac || !keyBuffers.length) return;
 
-    if (kind === 'error') {
-      if (!sfxEnabled) return;
-      const o = ac.createOscillator();
-      const g = ac.createGain();
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(165 * jitter, now);
-      o.frequency.exponentialRampToValueAtTime(110, now + 0.06);
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(v * 0.62, now + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-      o.connect(g); g.connect(ac.destination);
-      o.start(now); o.stop(now + 0.075);
-      return;
-    }
+    const buf = kind === 'space'
+      ? spaceBuffer
+      : kind === 'backspace'
+        ? backspaceBuffer
+        : keyBuffers[Math.floor(Math.random() * keyBuffers.length)];
+    if (!buf) return;
 
-    const profiles = {
-      thocky:  { base: 145, drop: 68,  dur: 0.055, noiseF: 950,  noiseV: 0.35, oscType: 'triangle' },
-      tactile: { base: 230, drop: 95,  dur: 0.042, noiseF: 1850, noiseV: 0.45, oscType: 'triangle' },
-      clicky:  { base: 420, drop: 150, dur: 0.032, noiseF: 3600, noiseV: 0.62, oscType: 'square'   },
-      linear:  { base: 175, drop: 80,  dur: 0.038, noiseF: 700,  noiseV: 0.22, oscType: 'sine'     }
-    };
-    const p = profiles[profile] || profiles.thocky;
-    const scale = kind === 'space' ? 0.8 : kind === 'backspace' ? 0.88 : 1.0;
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    // Tiny human-like playback rate variation (+/- 3.5%)
+    src.playbackRate.value = 0.965 + Math.random() * 0.07;
 
-    const osc = ac.createOscillator();
-    const og = ac.createGain();
-    osc.type = p.oscType;
-    osc.frequency.setValueAtTime(p.base * scale * jitter, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(40, p.drop * scale), now + p.dur);
-    og.gain.setValueAtTime(0.001, now);
-    og.gain.linearRampToValueAtTime(v * (p.oscType === 'square' ? 0.32 : 0.72), now + 0.003);
-    og.gain.exponentialRampToValueAtTime(0.001, now + p.dur);
-    osc.connect(og); og.connect(ac.destination);
-    osc.start(now); osc.stop(now + p.dur + 0.01);
+    const g = ac.createGain();
+    g.gain.value = (kind === 'error' ? 0.72 : 1.0) * (0.9 + Math.random() * 0.16);
+    src.connect(g);
+    g.connect(masterGain);
 
-    if (noiseBuf) {
-      const src = ac.createBufferSource();
-      src.buffer = noiseBuf;
-      const flt = ac.createBiquadFilter();
-      flt.type = 'bandpass';
-      flt.frequency.value = p.noiseF * scale * jitter;
-      flt.Q.value = profile === 'clicky' ? 2.2 : 1.2;
-      const ng = ac.createGain();
-      ng.gain.setValueAtTime(v * p.noiseV, now);
-      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
-      src.connect(flt); flt.connect(ng); ng.connect(ac.destination);
-      src.start(now); src.stop(now + 0.032);
-    }
+    activeVoices++;
+    src.onended = () => { activeVoices = Math.max(0, activeVoices - 1); };
+    src.start(ac.currentTime);
   }
 
+  // Gentle double-tap finish cue (NO electronic arcade beep!)
   function playComplete() {
-    if (!sfxEnabled || volume <= 0.005) return;
+    if (mode !== 'mechanical' || volume <= 0.01) return;
     const ac = ensureContext();
-    if (!ac) return;
-    [440, 554.37, 659.25].forEach((freq, i) => {
-      const t = ac.currentTime + i * 0.075;
-      const o = ac.createOscillator();
+    if (!ac || !spaceBuffer) return;
+    [0, 0.09].forEach((delay, idx) => {
+      const src = ac.createBufferSource();
+      src.buffer = spaceBuffer;
+      src.playbackRate.value = idx === 0 ? 1.18 : 1.42;
       const g = ac.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(volume * 0.14, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-      o.connect(g); g.connect(ac.destination);
-      o.start(t); o.stop(t + 0.26);
+      g.gain.value = idx === 0 ? 0.6 : 0.75;
+      src.connect(g); g.connect(masterGain);
+      src.start(ac.currentTime + delay);
     });
   }
 
   function playUnlock() {
-    if (!sfxEnabled || volume <= 0.005) return;
-    const ac = ensureContext();
-    if (!ac) return;
-    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-      const t = ac.currentTime + i * 0.065;
-      const o = ac.createOscillator();
-      const g = ac.createGain();
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(volume * 0.12, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-      o.connect(g); g.connect(ac.destination);
-      o.start(t); o.stop(t + 0.24);
-    });
+    playComplete();
   }
 
-  KD.Sound = { unlock: ensureContext, configure, playKey, playComplete, playUnlock };
+  KD.Sound = {
+    unlock: ensureContext,
+    configure,
+    playKey,
+    playComplete,
+    playUnlock,
+    getMode: () => mode
+  };
 })(window.KeyDrift);

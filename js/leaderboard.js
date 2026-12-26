@@ -1,8 +1,9 @@
 /* ══════════════════════════════════════════════════════════════
-   KeyDrift v2.0.0 — js/leaderboard.js
+   KeyDrift v3.0.0 — js/leaderboard.js
    Real Global Leaderboard powered strictly by Supabase database.
-   Features Champion #1 spotlight (with live vehicle SVG, badges &
-   public-only social links), Top 2/3 podium & ranked standings.
+   Features Champion #1 spotlight (with Wins, Avg WPM, live vehicle
+   SVG, badges & public-only social links), Top 2/3 podium,
+   standings, and Realtime postgres_changes + reconnect resync.
    ZERO fake users ever displayed.
    ══════════════════════════════════════════════════════════════ */
 window.KeyDrift = window.KeyDrift || {};
@@ -13,6 +14,7 @@ window.KeyDrift = window.KeyDrift || {};
   let currentPeriod = 'all';
   let currentSort = 'wpm';
   let pollTimer = null;
+  let rtChannel = null;
 
   function safeExternalLink(url) {
     if (!url || typeof url !== 'string') return '';
@@ -89,8 +91,8 @@ window.KeyDrift = window.KeyDrift || {};
 
     const carWrap = document.createElement('div');
     carWrap.className = 'champ-vehicle';
-    const veh = KD.Vehicles.vehicleById(player.selected_vehicle || 'apex-hatch');
-    carWrap.innerHTML = KD.Vehicles.renderVehicleSvg(veh.id, player.vehicle_livery || null, { width: 112, height: 34, className: 'champ-car-svg' });
+    const veh = KD.Vehicles.vehicleById(player.selected_vehicle || 'mahindra-thar');
+    carWrap.innerHTML = KD.Vehicles.renderVehicleSvg(veh.id, player.vehicle_livery || null, { width: 112, height: 36, className: 'champ-car-svg' });
     const carLabel = document.createElement('span');
     carLabel.className = 'muted-sm';
     carLabel.textContent = veh.name;
@@ -102,9 +104,9 @@ window.KeyDrift = window.KeyDrift || {};
     statsRow.className = 'champ-stats';
     [
       ['Top Speed', `${player.best_wpm || 0} WPM`, true],
+      ['Avg WPM', `${player.avg_wpm || player.best_wpm || 0}`, false],
       ['Accuracy', `${Number(player.accuracy || player.best_accuracy || 0).toFixed(1)}%`, false],
-      ['Total Races', String(player.total_races || 0), false],
-      ['Level', `Lv ${KD.Stats.levelFromXp(player.xp || 0).level}`, false]
+      ['Wins / Races', `${player.wins || 0} / ${player.total_races || 0}`, false]
     ].forEach(([l, v, hi]) => {
       const box = document.createElement('div');
       box.className = 'mini-stat' + (hi ? ' stat-hi' : '');
@@ -147,12 +149,12 @@ window.KeyDrift = window.KeyDrift || {};
 
       const metrics = document.createElement('div');
       metrics.className = 'podium-metrics';
-      metrics.innerHTML = `<span><strong>${p.best_wpm || 0}</strong> WPM</span><span><strong>${Number(p.accuracy || p.best_accuracy || 0).toFixed(1)}%</strong> acc</span><span><strong>${p.total_races || 0}</strong> races</span>`;
+      metrics.innerHTML = `<span><strong>${p.best_wpm || 0}</strong> WPM</span><span><strong>${Number(p.accuracy || p.best_accuracy || 0).toFixed(1)}%</strong> acc</span><span><strong>${p.wins || 0}</strong> wins</span><span><strong>${p.total_races || 0}</strong> races</span>`;
 
       const carRow = document.createElement('div');
       carRow.className = 'podium-car';
-      const veh = KD.Vehicles.vehicleById(p.selected_vehicle || 'apex-hatch');
-      carRow.innerHTML = KD.Vehicles.renderVehicleSvg(veh.id, p.vehicle_livery || null, { width: 72, height: 22 });
+      const veh = KD.Vehicles.vehicleById(p.selected_vehicle || 'mahindra-thar');
+      carRow.innerHTML = KD.Vehicles.renderVehicleSvg(veh.id, p.vehicle_livery || null, { width: 72, height: 24 });
       const vl = document.createElement('span'); vl.className = 'muted-sm'; vl.textContent = veh.name;
       carRow.appendChild(vl);
 
@@ -178,7 +180,7 @@ window.KeyDrift = window.KeyDrift || {};
       user.appendChild(nm); user.appendChild(un);
       const wpm = document.createElement('span'); wpm.className = 'lb-wpm'; wpm.textContent = `${p.best_wpm || 0} WPM`;
       const acc = document.createElement('span'); acc.className = 'lb-meta'; acc.textContent = `${Number(p.accuracy || p.best_accuracy || 0).toFixed(1)}%`;
-      const rcs = document.createElement('span'); rcs.className = 'lb-meta hide-xs'; rcs.textContent = `${p.total_races || 0} races`;
+      const rcs = document.createElement('span'); rcs.className = 'lb-meta hide-xs'; rcs.textContent = `${p.wins || 0}W · ${p.total_races || 0}R`;
       row.appendChild(rk); row.appendChild(av); row.appendChild(user); row.appendChild(wpm); row.appendChild(acc); row.appendChild(rcs);
       container.appendChild(row);
     });
@@ -188,10 +190,12 @@ window.KeyDrift = window.KeyDrift || {};
     const copy = rows.slice();
     if (currentSort === 'accuracy') {
       copy.sort((a, b) => Number(b.accuracy || b.best_accuracy || 0) - Number(a.accuracy || a.best_accuracy || 0) || (b.best_wpm || 0) - (a.best_wpm || 0));
+    } else if (currentSort === 'wins') {
+      copy.sort((a, b) => (b.wins || 0) - (a.wins || 0) || (b.best_wpm || 0) - (a.best_wpm || 0));
     } else if (currentSort === 'races') {
       copy.sort((a, b) => (b.total_races || 0) - (a.total_races || 0) || (b.best_wpm || 0) - (a.best_wpm || 0));
     } else {
-      copy.sort((a, b) => (b.best_wpm || 0) - (a.best_wpm || 0) || Number(b.accuracy || b.best_accuracy || 0) - Number(a.accuracy || a.best_accuracy || 0));
+      copy.sort((a, b) => (b.best_wpm || 0) - (a.best_wpm || 0) || Number(b.accuracy || b.best_accuracy || 0) - Number(a.accuracy || a.best_accuracy || 0) || (b.wins || 0) - (a.wins || 0));
     }
     return copy;
   }
@@ -228,17 +232,34 @@ window.KeyDrift = window.KeyDrift || {};
       renderChampion(champEl, rows[0]);
       renderPodium(podiumEl, rows.slice(1, 3));
       renderStandings(listEl, rows.slice(3));
-      if (statusEl) statusEl.textContent = `Live · ${rows.length} driver${rows.length === 1 ? '' : 's'} ranked · Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      if (statusEl) statusEl.textContent = `Live · ${rows.length} driver${rows.length === 1 ? '' : 's'} ranked · Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
     } catch (err) {
       if (statusEl) statusEl.textContent = `Could not reach leaderboard: ${err.message}`;
     }
   }
 
+  function startRealtime() {
+    if (!KD.Cloud.isConfigured() || !KD.Cloud.Realtime || rtChannel) return;
+    rtChannel = KD.Cloud.Realtime.subscribe('leaderboard-live', {
+      pgFilter: { event: '*', schema: 'public', table: 'profiles' }
+    });
+    let debounce = null;
+    rtChannel.onPostgres(() => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => {
+        const view = document.getElementById('view-leaderboard');
+        if (view && !view.hidden) refresh();
+      }, 900);
+    });
+  }
+
   function startPolling() {
     stopPolling();
+    startRealtime();
     pollTimer = setInterval(() => {
-      if (!document.hidden && !document.getElementById('view-leaderboard').hidden) refresh();
-    }, 30000);
+      const view = document.getElementById('view-leaderboard');
+      if (!document.hidden && view && !view.hidden) refresh();
+    }, 25000);
   }
   function stopPolling() {
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }

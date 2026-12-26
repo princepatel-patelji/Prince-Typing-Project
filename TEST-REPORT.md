@@ -1,75 +1,87 @@
-# KeyDrift v2.0.0 — TEST-REPORT.md
+# KeyDrift v3.0.0 — Verification & Test Report
 
-**Product:** KeyDrift — Type Faster. Drift Harder. (Production Upgrade v2.0.0)  
-**Environment:** Windows · Node.js v24.22.0 · Google Chrome (headless=new via CDP) · Local HTTP server (`127.0.0.1`)  
-**Date:** 2026-12-25
-
----
-
-## 1. Original Project Audit & Backup
-
-- Uploaded `KeyDrift-PWA.zip` extracted and backed up verbatim before modifications.
-- Verified SHA256 identical to prior v1.0.0 archive (`2704344715278E24B35E942BD0B54BF7C9B87CBE97268D48674119506978D9BA`).
-- Identified missing production items: real authentication & database backend, vehicle garage & live track integration, global leaderboard & Champion #1 spotlight, live hover/tap theme preview system, distinct theme identities, expanded typing customization (difficulty, categories, sentence, paragraph, visual FX, practice mode), Focus Mode, PWA install prompt & `offline.html`.
+**Date:** 2026-12-26  
+**Environment:** Windows, Node.js v24.22.0, Google Chrome Headless via CDP (local HTTP server)
 
 ---
 
-## 2. Static, Security & Unit QA (`qa_v2_static.js`)
+## Important Transparency Note About Uploaded Files
 
-**Result:** **112 passed, 0 failed**
-
-- All 28 required files exist and are non-empty (`index.html`, `offline.html`, `manifest.json`, `sw.js`, `.env.example`, `package.json`, `DATABASE-SETUP.md`, `README.md`, `config/supabase-config.js`, `supabase/schema.sql`, 3 CSS, 11 JS, 4 assets).
-- Every `sw.js` `CORE_ASSETS` path exists on disk and parses cleanly.
-- CSS brace balance verified: `style.css` (133/133), `components.css` (257/257), `responsive.css` (64/64).
-- All 12 JS/config files parse cleanly with zero `TODO`/`FIXME` and zero native `alert`/`confirm`/`prompt`.
-- Every DOM `#id` referenced across all JS files exists in `index.html` (`missing: []`).
-- **Security checks:**
-  - `config/supabase-config.js` ships clean with empty placeholders (zero hardcoded credentials).
-  - `js/supabase-client.js` actively rejects `service_role` JWT tokens if pasted by mistake.
-  - `supabase/schema.sql` defines `profiles`, `races`, RLS policies, `handle_new_user()` trigger, `sync_profile_after_race()` trigger, `leaderboard_public` safe view (strips emails, private socials, hidden countries), `get_leaderboard()` RPC, and `check_username_available()` RPC.
-- **Logic & data checks:**
-  - 8 distinct vehicles (`2` starter unlocked, all `8` unlockable via progression) with live custom paint/accent/rim/spoiler SVG output.
-  - Word categories (`Code & Tech`), difficulty filters (`Easy` <= 5 chars, `Hard` >= 6 chars).
-  - Seamless `v1 → v2` LocalStorage migration preserving username, XP, theme, and PB.
+- The Turn 8 prompt mentioned attaching a new KeyDrift ZIP and a **screen recording showing the cursor issue**. No new ZIP or screen recording was present in the upload directory (only the two earlier ZIPs from previous turns existed).
+- Therefore, the cursor-jumping root cause was diagnosed directly by inspecting the existing v2.0.0 `js/typing-engine.js` code and reproducing caret geometry live in headless Chrome.
 
 ---
 
-## 3. Real Headless Chrome E2E QA (`qa_v2_browser.js`)
+## 1. Static QA Suite (`qa_v3_static.js`) — **90 / 90 PASSED**
 
-**Result:** **18 passed, 0 failed**
-
-- Zero console errors, zero uncaught exceptions, zero failed network requests on load and across the entire interactive session.
-- Service Worker registered on `127.0.0.1` (`count = 1`).
-- Auth Modal displays honest Supabase setup notice when unconfigured (no fake login simulation).
-- **Vehicle Garage + Live Track + Persistence:** Selected `Kuro S14`, customized paint to `Racing Terracotta` (`#C4552D`), equipped it, returned to `Type` stage, confirmed `Kuro S14` AND custom `#C4552D` SVG rendered inside `#player-car-render` on the live Drift Track, **reloaded page**, and confirmed both vehicle and custom paint persisted.
-- **Live Theme Preview System:** Hovered `Carbon Red` → `data-theme` changed immediately without clicking Apply; clicked Cancel → reverted cleanly to `warm-paper`; clicked `Espresso` → reloaded → confirmed `espresso` persisted.
-- **Global Leaderboard:** Shows honest setup notice when Supabase credentials are unconfigured (zero fake users).
-- **Typing Race + Focus Mode + Results:** Completed a 10-word race via hidden `<input>`, verified `body.is-typing-focus` activates while typing, result screen opens with live WPM and active `Kuro S14` vehicle banner.
-- **Responsive Overflow:** Verified `scrollWidth <= innerWidth` at `1920×1080`, `1366×768`, `768×1024`, `390×844`, and `360×800`.
-
----
-
-## 4. Visual Inspection & Fixes Applied
-
-Screenshots captured and inspected:
-- `v2_01_type_warm_paper.png`
-- `v2_02_garage_showroom.png`
-- `v2_03_leaderboard_setup.png`
-- `v2_05_settings_themes.png`
-- `v2_06_mobile_390x844.png`
-
-Issues caught visually and fixed before packaging:
-1. **3D Garage Showroom camera pitch inverted:** Camera pitch (`+0.28`) looked up from underneath the car. Fixed to `-0.34` elevated 3/4 view looking down at the roof, hood, headlights, taillights, GT wing, wing struts, and ground contact shadow.
-2. **Dangling toolbar separator (`|`) after `Hinglish` when wrapping:** Hid `#adv-sep` cleanly so wrapped toolbar rows stay balanced.
-3. **Static check regex false positive on `deferredInstallPrompt.prompt()`:** Tightened regex to ignore method calls on objects while still forbidding native `window.prompt()`.
+- All 26 required files verified present (`index.html`, `manifest.json`, `sw.js`, `offline.html`, `.env.example`, `config/supabase-config.js`, `supabase/schema.sql`, CSS, JS modules incl. `js/multiplayer.js`, icons).
+- Zero JS syntax errors across all 14 JavaScript files (`vm.Script`).
+- Balanced CSS braces across `css/style.css`, `css/components.css`, `css/responsive.css`.
+- 100% of JS DOM ID references match existing IDs in `index.html`.
+- `config/supabase-config.js` ships clean with empty `SUPABASE_URL` and `SUPABASE_ANON_KEY` (zero hardcoded secrets or JWTs).
+- Zero `TODO`/`FIXME` comments and zero native `alert`/`confirm`/`prompt` dialogs.
+- `sw.js` cache bumped to `keydrift-cache-v3.0.0`, includes `./js/multiplayer.js`, all `CORE_ASSETS` verified on disk.
+- `manifest.json` validated (`standalone`, 4 icons).
+- All 10 Prince themes verified in both `js/data.js` and `css/style.css`.
+- All 10 requested fonts verified in both `js/data.js` and Google Fonts `<link>`.
+- `Mahindra Thar` (with `spareTire: true`) and `Maruti Suzuki Swift` verified in `js/vehicles.js`.
+- `js/sound.js` verified to contain strictly `mechanical` / `off` (zero legacy profiles or harsh oscillators).
+- `supabase/schema.sql` verified to contain `rooms`, `room_participants`, `room_invitations`, `submit_race_result`, `create_private_room`, `join_room_by_code`, `start_room_countdown`, `finish_multiplayer_race`, `find_public_player_by_username`, `delete_own_account`, `protect_profile_server_stats`, and `enable row level security`.
+- `.word { position: static; }` invariant confirmed in CSS (prevents caret double-offset).
+- `js/storage.js` verified to migrate v1/v2 saves → v3 (`LEGACY_THEME_MAP`, `LEGACY_V2_KEY`, `keydrift_state_v3`).
+- `js/multiplayer.js` verified XSS-safe (no `innerHTML` interpolation of user display names/usernames).
+- Subtle `Created by Prince Patel` credit present in footer and About view.
 
 ---
 
-## 5. Items Requiring Live External Credentials / Real Devices (Not Executed Here)
+## 2. Headless Chrome E2E Suite (`qa_v3_browser.js`) — **38 / 38 PASSED**
 
-To remain strictly honest, the following mandatory end-to-end checks require your real Supabase project keys (see `DATABASE-SETUP.md`) or physical devices and could not be executed in an offline sandbox without credentials:
+| Test Area | Result | Measured Detail |
+|---|---|---|
+| Default theme & live track vehicle | PASS | `prince-editorial`, `Mahindra Thar` SVG rendered on Drift Track |
+| Primary nav structure | PASS | 8 views including `Race` (Multiplayer) |
+| **Caret accuracy — Word 0 char 0** | PASS | `dx = 0.00px, dy = 2.00px` |
+| **Caret accuracy — Word 0 char 2** | PASS | `dx = 0.25px, dy = 0.00px` |
+| **Caret accuracy — Word 6 char 0** | PASS | `dx = 0.25px, dy = 0.00px` |
+| **Caret accuracy — Word 6 char 1** | PASS | `dx = 0.13px, dy = 0.00px` |
+| **Caret accuracy — Line 2 wrap** | PASS | `dx = 0.00px, dy = 0.50px` |
+| Fast multi-word space batch | PASS | Commits word 0 & preserves typed prefix for word 1 |
+| Error highlight & Backspace clear | PASS | `.ch.incorrect` toggles accurately |
+| 10 Prince themes + live hover preview | PASS | All 10 rendered; hover switches live + Cancel reverts + Apply commits |
+| Font Studio | PASS | 6 UI fonts, 10 Typing fonts, live `--typing-size` update |
+| Sound choices | PASS | Strictly 2 cards (`Premium Mechanical Keyboard`, `Sound OFF`) |
+| Reload persistence | PASS | Theme (`prince-royale`), font size (`30px`), Sound (`off`) all persist |
+| Garage Thar & Swift | PASS | Both listed; equipping Swift updates live track & persists across reload |
+| Honest unconfigured notices | PASS | Multiplayer & Leaderboard show Supabase setup notice, zero fake users/bots |
+| 10-word race + Result Screen | PASS | Completes cleanly, displays Result Panel |
+| Result Screen `Enter` shortcut | PASS | Starts Next Race without interfering with typing |
+| Responsive overflow | PASS | `<= 0px` overflow at `1920×1080`, `1366×768`, `768×1024`, `390×844`, `360×800` |
+| Console / runtime hygiene | PASS | 0 console errors, 0 uncaught exceptions, 0 local 404s |
 
-- Live registration, email confirmation, login, logout, password reset email delivery, and real cross-device sync against an actual Supabase PostgreSQL instance.
-- Multi-user live global leaderboard population & real-time ranking across separate accounts (Champion #1 & Top 3 podium UI rendering is implemented cleanly in `js/leaderboard.js`, zero fake users are hardcoded).
-- Physical installation tests on Windows Chrome/Edge, Android Chrome, and iPhone Safari Add to Home Screen over HTTPS.
-- Physical speaker/headphone listening test of mechanical keyboard audio profiles.
+---
+
+## 3. Visual Inspection (Screenshots Reviewed)
+
+All 8 screenshots inspected visually via `read_file`:
+- `01_type_editorial.png`: Clean warm editorial typography, crisp Mahindra Thar SVG on Drift Track, caret flush on active word with subtle underline, zero visual clutter.
+- `02_theme_glassmorphism.png`: Genuine translucent frosted glass aesthetic (`backdrop-filter`), distinct Space Grotesk headings, cobalt accents, 10 Prince theme cards.
+- `03_theme_royale.png`: Deep charcoal & antique brass double-bordered stately aesthetic; Font Studio live preview reflects `Fira Code 30px / 1.90 / 0.030em`.
+- `04_garage_thar.png` & `05_garage_swift.png`: Upgraded 3D Canvas Showroom shows cylindrical wheels with alloy rim hubs, tinted sloped windshields, Thar 5-slot upright front grille, sleek Swift hatchback proportions, and matching SVG previews across all 10 garage cards.
+- `06_settings_fonts_sound.png`: Clean 2-option Sound Effects card (`Premium Mechanical Keyboard` vs `Sound OFF`), volume slider, Preview Keystroke button, Typing & Racing toggles.
+- `07_multiplayer.png`: Honest Supabase setup notice, zero fake online players/bots.
+- `08_mobile_390.png`: Crisp mobile spacing, scrollable nav pills, full Mahindra Thar visible on track, readable typing stage, subtle footer credit, zero horizontal overflow.
+
+---
+
+## 4. Not Tested Here (Requires Live External Credentials / Physical Devices)
+
+The following **cannot** be truthfully marked as passed without live Supabase credentials, two separate accounts, and physical hardware:
+
+- **Live Supabase Auth flows** (Signup email delivery, Login, Password Reset email link, Logout, `delete_own_account()` execution on a live PostgreSQL instance).
+- **Live two-browser / two-device Private Multiplayer race** (confirmed online presence, friend invite delivery, accept/decline state changes, synchronized countdown clock drift, real-time broadcast across cellular networks, atomic `finish_multiplayer_race` race condition under simultaneous submission).
+- **Live Leaderboard** sorting, period filtering (`today` / `week` / `all`), and `protect_profile_server_stats` anti-cheat trigger against a real Supabase database.
+- **SQL Migration execution** (`supabase/schema.sql` has been statically inspected; execute inside your Supabase SQL Editor and verify zero errors).
+- **Physical speaker ear-test** of the procedural mechanical keyboard PCM audio buffers (headless Chrome has no physical speakers).
+- **Physical phone/laptop PWA installation & iOS Safari Add to Home Screen** flow.
+- **Offline cold-boot test with Google Fonts CDN unreachable** (fallback fonts are configured in CSS, and SW skips external origins).
+- **Live typing video comparison** (no screen recording file was attached to the request).

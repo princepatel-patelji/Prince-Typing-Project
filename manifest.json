@@ -1,7 +1,7 @@
 {
   "name": "KeyDrift — Type Faster. Drift Harder.",
   "short_name": "KeyDrift",
-  "description": "Installable typing racing platform with real authentication, vehicle garage, global leaderboard, Indian Exam practice, and live theme previews.",
+  "description": "Installable typing racing platform with Mahindra Thar & Swift garage, 10 Prince themes, mechanical switch audio, real Supabase auth, global leaderboard, and private multiplayer rooms.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

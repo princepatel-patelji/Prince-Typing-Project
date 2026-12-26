@@ -1,17 +1,32 @@
 /* ══════════════════════════════════════════════════════════════
-   KeyDrift v2.0.0 — js/storage.js
-   Structured local cache & offline race sync queue.
-   Cloud persistence lives in js/supabase-client.js (PostgreSQL + RLS).
+   KeyDrift v3.0.0 — js/storage.js
+   Structured local cache, v1/v2 → v3 automatic migration
+   (maps legacy theme IDs → Prince themes & audio → mechanical/off),
+   and offline race sync queue with UUID deduplication.
    ══════════════════════════════════════════════════════════════ */
 window.KeyDrift = window.KeyDrift || {};
 
 (function (KD) {
   'use strict';
 
-  const STORAGE_KEY = 'keydrift_state_v2';
+  const STORAGE_KEY = 'keydrift_state_v3';
+  const LEGACY_V2_KEY = 'keydrift_state_v2';
   const LEGACY_V1_KEY = 'keydrift_state_v1';
   const BACKUP_KEY = 'keydrift_corrupted_backup';
-  const SCHEMA_VERSION = 2;
+  const SCHEMA_VERSION = 3;
+
+  const STARTER_VEHICLES = ['mahindra-thar', 'maruti-swift', 'apex-hatch', 'kuro-s14'];
+
+  const LEGACY_THEME_MAP = {
+    'warm-paper': 'prince-editorial',
+    'obsidian-minimal': 'prince-minimal',
+    'matcha-desk': 'prince-mechanical',
+    'espresso': 'prince-royale',
+    'nord-frost': 'prince-midnight',
+    'terminal-mono': 'prince-carbon',
+    'solarized-light': 'prince-clay',
+    'carbon-red': 'prince-racing'
+  };
 
   function defaultState() {
     return {
@@ -24,6 +39,7 @@ window.KeyDrift = window.KeyDrift || {};
         country: '',
         showCountry: false,
         xp: 0,
+        wins: 0,
         socialLinks: {
           instagram: { url: '', public: false },
           youtube:   { url: '', public: false },
@@ -32,19 +48,21 @@ window.KeyDrift = window.KeyDrift || {};
         createdAt: new Date().toISOString()
       },
       garage: {
-        selectedVehicle: 'apex-hatch',
-        unlockedVehicles: ['apex-hatch', 'kuro-s14'],
-        vehicleCustom: {} // { vehicleId: { paint, accent, rim, spoiler } }
+        selectedVehicle: 'mahindra-thar',
+        unlockedVehicles: STARTER_VEHICLES.slice(),
+        vehicleCustom: {}
       },
       settings: {
-        theme: 'warm-paper',
-        fontSize: 24,
+        theme: 'prince-editorial',
+        uiFont: 'Inter',
+        typingFont: 'JetBrains Mono',
+        fontSize: 26,
+        lineHeight: 1.75,
+        letterSpacing: 0.01,
         caretStyle: 'line',
         smoothCaret: true,
-        soundEnabled: true,
-        kbSounds: true,
-        soundProfile: 'thocky',
-        soundVolume: 0.6,
+        soundMode: 'mechanical', // ONLY 'mechanical' | 'off'
+        soundVolume: 0.65,
         visualEffects: true,
         backspaceLock: false,
         driftTrack: true,
@@ -83,7 +101,7 @@ window.KeyDrift = window.KeyDrift || {};
       achievements: [],
       weakKeys: {},
       history: [],
-      pendingSyncRaces: [] // offline queue flushed automatically when online & logged in
+      pendingSyncRaces: []
     };
   }
 
@@ -100,6 +118,24 @@ window.KeyDrift = window.KeyDrift || {};
     if (/^[a-zA-Z0-9._-]+\.[a-zA-Z]{2,}/.test(trimmed)) return 'https://' + trimmed;
     return '';
   };
+
+  function resolveThemeId(themeId) {
+    const validThemes = (KD.Data && KD.Data.THEMES ? KD.Data.THEMES : []).map((t) => t.id);
+    if (validThemes.includes(themeId)) return themeId;
+    if (LEGACY_THEME_MAP[themeId] && validThemes.includes(LEGACY_THEME_MAP[themeId])) {
+      return LEGACY_THEME_MAP[themeId];
+    }
+    return 'prince-editorial';
+  }
+
+  function resolveSoundMode(s) {
+    if (s.soundMode === 'mechanical' || s.soundMode === 'off') return s.soundMode;
+    // Migrate legacy v1/v2 audio toggles cleanly
+    if (typeof s.soundEnabled === 'boolean' || typeof s.kbSounds === 'boolean') {
+      return (s.soundEnabled || s.kbSounds) ? 'mechanical' : 'off';
+    }
+    return 'mechanical';
+  }
 
   function migrateState(raw) {
     const base = defaultState();
@@ -118,6 +154,7 @@ window.KeyDrift = window.KeyDrift || {};
       country: typeof p.country === 'string' ? p.country.trim().slice(0, 28) : '',
       showCountry: !!p.showCountry,
       xp: num(p.xp, 0, 0, 1e9),
+      wins: num(p.wins, 0, 0, 1e7),
       socialLinks: {
         instagram: { url: safeSocialUrl(safeObj(sl.instagram).url), public: !!safeObj(sl.instagram).public },
         youtube:   { url: safeSocialUrl(safeObj(sl.youtube).url),   public: !!safeObj(sl.youtube).public },
@@ -128,25 +165,29 @@ window.KeyDrift = window.KeyDrift || {};
 
     const gr = safeObj(raw.garage);
     const validVehicles = KD.Vehicles.VEHICLES.map((v) => v.id);
+    const savedUnlocked = Array.isArray(gr.unlockedVehicles)
+      ? gr.unlockedVehicles.filter((x) => validVehicles.includes(x))
+      : [];
     base.garage = {
-      selectedVehicle: validVehicles.includes(gr.selectedVehicle) ? gr.selectedVehicle : 'apex-hatch',
-      unlockedVehicles: Array.isArray(gr.unlockedVehicles) && gr.unlockedVehicles.length
-        ? Array.from(new Set(['apex-hatch', 'kuro-s14', ...gr.unlockedVehicles.filter((x) => validVehicles.includes(x))]))
-        : ['apex-hatch', 'kuro-s14'],
+      selectedVehicle: validVehicles.includes(gr.selectedVehicle) ? gr.selectedVehicle : 'mahindra-thar',
+      unlockedVehicles: Array.from(new Set([...STARTER_VEHICLES, ...savedUnlocked])),
       vehicleCustom: safeObj(gr.vehicleCustom)
     };
 
     const s = safeObj(raw.settings);
-    const validThemes = KD.Data.THEMES.map((t) => t.id);
+    const validUiFonts = (KD.Data.UI_FONTS || []).map((f) => f.id);
+    const validTypingFonts = (KD.Data.TYPING_FONTS || []).map((f) => f.id);
     base.settings = {
-      theme: validThemes.includes(s.theme) ? s.theme : 'warm-paper',
-      fontSize: num(s.fontSize, 24, 16, 36),
+      theme: resolveThemeId(s.theme),
+      uiFont: validUiFonts.includes(s.uiFont) ? s.uiFont : 'Inter',
+      typingFont: validTypingFonts.includes(s.typingFont) ? s.typingFont : 'JetBrains Mono',
+      fontSize: num(s.fontSize, 26, 18, 42),
+      lineHeight: num(s.lineHeight, 1.75, 1.4, 2.2),
+      letterSpacing: num(s.letterSpacing, 0.01, -0.02, 0.12),
       caretStyle: ['line', 'block', 'underline'].includes(s.caretStyle) ? s.caretStyle : 'line',
       smoothCaret: typeof s.smoothCaret === 'boolean' ? s.smoothCaret : true,
-      soundEnabled: typeof s.soundEnabled === 'boolean' ? s.soundEnabled : true,
-      kbSounds: typeof s.kbSounds === 'boolean' ? s.kbSounds : true,
-      soundProfile: ['thocky', 'tactile', 'clicky', 'linear'].includes(s.soundProfile) ? s.soundProfile : 'thocky',
-      soundVolume: num(s.soundVolume, 0.6, 0, 1),
+      soundMode: resolveSoundMode(s),
+      soundVolume: num(s.soundVolume, 0.65, 0, 1),
       visualEffects: typeof s.visualEffects === 'boolean' ? s.visualEffects : true,
       backspaceLock: !!s.backspaceLock,
       driftTrack: typeof s.driftTrack === 'boolean' ? s.driftTrack : true,
@@ -216,10 +257,9 @@ window.KeyDrift = window.KeyDrift || {};
     try {
       let rawStr = window.localStorage.getItem(STORAGE_KEY);
       if (!rawStr) {
-        // Seamless automatic migration from v1 save!
-        const v1Str = window.localStorage.getItem(LEGACY_V1_KEY);
-        if (v1Str) {
-          state = migrateState(JSON.parse(v1Str));
+        const legacyStr = window.localStorage.getItem(LEGACY_V2_KEY) || window.localStorage.getItem(LEGACY_V1_KEY);
+        if (legacyStr) {
+          state = migrateState(JSON.parse(legacyStr));
           save();
           return state;
         }
@@ -279,6 +319,8 @@ window.KeyDrift = window.KeyDrift || {};
 
   KD.Storage = {
     STORAGE_KEY,
+    STARTER_VEHICLES,
+    resolveThemeId,
     load,
     save,
     get: () => state,

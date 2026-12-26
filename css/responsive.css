@@ -1,21 +1,25 @@
 /* ══════════════════════════════════════════════════════════════
-   KeyDrift v2.0.0 — css/responsive.css
+   KeyDrift v3.0.0 — css/responsive.css
    Responsive layouts for 1920, 1366, 768, 390, 360px + reduced motion
    ══════════════════════════════════════════════════════════════ */
 
 @media (min-width: 1600px) {
-  :root { --container-max: 1160px; }
-  .typing-stage { padding: 34px 36px; }
+  :root { --container-max: 1180px; }
+  .typing-stage { padding: 34px 38px; }
+}
+
+@media (max-width: 1100px) {
+  .theme-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
 @media (max-width: 1024px) {
   .garage-layout { grid-template-columns: 1fr; }
-  .theme-grid { grid-template-columns: repeat(2, 1fr); }
   .overview-grid, .char-grid { grid-template-columns: repeat(3, 1fr); }
   .ach-grid { grid-template-columns: repeat(3, 1fr); }
   .exam-hub-grid { grid-template-columns: repeat(2, 1fr); }
   .practice-grid { grid-template-columns: repeat(2, 1fr); }
   .goals-grid { grid-template-columns: repeat(2, 1fr); }
+  .three-input-row { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 860px) {
@@ -26,8 +30,9 @@
   }
   .main-nav::-webkit-scrollbar { display: none; }
   .nav-link { flex: 1 0 auto; text-align: center; padding: 7px 10px; font-size: 0.78rem; }
-  .two-col-grid, .settings-grid, .about-grid, .podium-grid, .inline-toggles, .cust-dual { grid-template-columns: 1fr; }
-  .champ-stats, .result-hero-grid { grid-template-columns: repeat(2, 1fr); }
+  .two-col-grid, .settings-grid, .about-grid, .podium-grid, .inline-toggles, .cust-dual, .sound-choice-grid { grid-template-columns: 1fr; }
+  .theme-grid { grid-template-columns: repeat(2, 1fr); }
+  .champ-stats, .result-hero-grid, .overview-grid { grid-template-columns: repeat(2, 1fr); }
   .goal-bars { grid-template-columns: 1fr; }
   .profile-xp-bar-wrap { align-items: flex-start; width: 100%; }
 }
@@ -46,7 +51,7 @@
   .tool-sep { flex-shrink: 0; }
 
   .drift-track { padding: 10px 11px; }
-  .track-lane { height: 28px; padding-left: 44px; padding-right: 64px; }
+  .track-lane { height: 29px; padding-left: 44px; padding-right: 66px; }
   .track-lane::before { left: 39px; }
   .race-car { width: 54px; height: auto; }
 
@@ -57,10 +62,10 @@
   .live-tools { width: 100%; }
   .tool-icon-btn { flex: 1; text-align: center; padding: 7px 5px; min-height: 36px; }
 
-  .typing-stage { padding: 18px 15px; min-height: 156px; }
-  .words-track { font-size: min(var(--typing-size), 21px); }
+  .typing-stage { padding: 18px 15px; min-height: 158px; }
+  .words-track { font-size: min(var(--typing-size), 22px); }
 
-  .vehicle-grid, .practice-grid, .exam-hub-grid, .overview-grid, .ach-grid, .theme-grid, .two-input-row { grid-template-columns: 1fr; }
+  .vehicle-grid, .practice-grid, .exam-hub-grid, .ach-grid, .theme-grid, .two-input-row { grid-template-columns: 1fr; }
   .char-grid { grid-template-columns: repeat(2, 1fr); }
   .lb-row { grid-template-columns: 28px 34px 1fr auto; gap: 8px; }
   .lb-row .lb-meta { display: none; }
@@ -80,7 +85,7 @@
   .header-inner { padding: 9px 11px; }
   .brand-name { font-size: 0.94rem; }
   .nav-link { font-size: 0.72rem; padding: 6px 8px; }
-  .words-track { font-size: min(var(--typing-size), 19px); }
+  .words-track { font-size: min(var(--typing-size), 20px); }
   .kb-key { min-width: 23px; height: 32px; font-size: 0.62rem; }
   .kb-key.space { min-width: 105px; }
   .goals-grid { grid-template-columns: 1fr; }

@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════
-   KeyDrift v2.0.0 — js/statistics.js
+   KeyDrift v3.0.0 — js/statistics.js
    Exact typing & exam formulas, Achievements, Weak Keys analysis,
-   Recommendations, XP/Level, Streak, Canvas chart & Heatmap.
+   Recommendations, XP/Level, Streak, Avg WPM, Canvas chart & Heatmap.
    ══════════════════════════════════════════════════════════════ */
 window.KeyDrift = window.KeyDrift || {};
 
@@ -28,6 +28,11 @@ window.KeyDrift = window.KeyDrift || {};
     if (mean <= 0) return 0;
     const variance = vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / vals.length;
     return Math.round(clamp(100 - (Math.sqrt(variance) / mean) * 100, 0, 100));
+  }
+
+  function computeAvgWpm(history) {
+    if (!Array.isArray(history) || !history.length) return 0;
+    return Math.round(history.reduce((a, b) => a + (Number(b.netWpm) || 0), 0) / history.length);
   }
 
   function evaluateExam({ netWpm, incorrect, extra, missed, passageChars, targetWpm = 35, tolerancePct = 5 }) {
@@ -83,7 +88,7 @@ window.KeyDrift = window.KeyDrift || {};
     if (res && res.accuracy >= 98 && res.totalTyped >= 65) unlock('acc_98');
     if (res && res.exam && res.exam.passed) unlock('exam_pass');
     if ((state.stats.streak || 0) >= 7) unlock('streak_7');
-    if ((state.garage.unlockedVehicles || []).length >= 5) unlock('garage_5');
+    if ((state.garage.unlockedVehicles || []).length >= 6) unlock('garage_5');
     state.achievements = Array.from(earned);
     return newly;
   }
@@ -234,6 +239,7 @@ window.KeyDrift = window.KeyDrift || {};
   KD.Stats = {
     computeMetrics,
     computeConsistency,
+    computeAvgWpm,
     evaluateExam,
     computeXp,
     levelFromXp,
